@@ -18,8 +18,9 @@ export default async function MyPage() {
   if (!id) redirect("/");
   const s = db();
 
-  const { data: student } = await s.from("students").select("alias, active").eq("id", id).maybeSingle();
-  if (!student?.active) redirect("/");
+  const { data: student, error } = await s.from("students").select("alias, active").eq("id", id).maybeSingle();
+  if (error) throw new Error(`Database error: ${error.message}`); // show the real problem instead of looping
+  if (!student?.active) redirect("/logout"); // clears the stale session, then goes to the login page
 
   const { data: enr } = await s.from("enrollments").select("courses(id, name, sort_order)").eq("student_id", id);
   const courses: Course[] = (enr ?? [])
