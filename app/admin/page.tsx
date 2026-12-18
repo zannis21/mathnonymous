@@ -1,0 +1,140 @@
+import { db } from "@/lib/supabase";
+import { isAdmin } from "@/lib/session";
+import { KIND_LABELS } from "@/lib/labels";
+import AdminLogin from "./AdminLogin";
+import NewStudentForm from "./NewStudentForm";
+import RegenerateKey from "./RegenerateKey";
+import UploadForm from "./UploadForm";
+import { adminLogout, deleteMaterial, setActive, updateEnrollments } from "./actions";
+
+export const dynamic = "force-dynamic";
+
+type Course = { id: string; name: string; level: string; sort_order: number };
+type StudentRow = {
+  id: string;
+  alias: string;
+  active: boolean;
+  last_seen_at: string | null;
+  enrollments: { course_id: string }[];
+};
+
+const LEVELS: Record<string, string> = {
+  gymnasio: "Γυμνάσιο",
+  lykeio: "Λύκειο",
+  competition: "Διαγωνισμοί & Ολυμπιάδα",
+  university: "Πανεπιστήμιο",
+};
+
+export default async function AdminPage() {
+  if (!(await isAdmin())) {
+    return (
+      <>
+        <h1>Διαχείριση</h1>
+        <AdminLogin />
+      </>
+    );
+  }
+
+  const s = db();
+  const [{ data: coursesRaw }, { data: studentsRaw }, { data: materials }] = await Promise.all([
+    s.from("courses").select("id, name, level, sort_order").eq("active", true).order("sort_order"),
+    s.from("students").select("id, alias, active, last_seen_at, enrollments(course_id)").order("created_at", { ascending: false }),
+    s.from("materials").select("id, title, kind, course_id, is_library, created_at").order("created_at", { ascending: false }).limit(100),
+  ]);
+  const courses = (coursesRaw ?? []) as Course[];
+  const students = (studentsRaw ?? []) as StudentRow[];
+  const courseName = new Map(courses.map((c) => [c.id, c.name]));
+  const studentsForUpload = students
+    .filter((x) => x.active)
+    .map((x) => ({ id: x.id, alias: x.alias, courseIds: x.enrollments.map((e) => e.course_id) }));
+
+  return (
+    <>
+      <div className="row" style={{ justifyContent: "space-between" }}>
+        <h1>Διαχείριση</h1>
+        <form action={adminLogout}><button className="secondary">Έξοδος</button></form>
+      </div>
+
+      <h2>Ανέβασμα υλικού</h2>
+      <UploadForm courses={courses} students={studentsForUpload} />
+
+      <h2>Νέος μαθητής</h2>
+      <NewStudentForm courses={courses} />
+
+      <h2>Μαθητές ({students.length})</h2>
+      {students.map((st) => {
+        const enrolled = new Set(st.enrollments.map((e) => e.course_id));
+        return (
+          <div key={st.id} className="card" style={{ opacity: st.active ? 1 : 0.55 }}>
+            <div className="row" style={{ justifyContent: "space-between" }}>
+              <b>{st.alias}</b>
+              <span className="muted">
+                {st.active ? "Ενεργός" : "Ανενεργός"} · τελευταία είσοδος:{" "}
+                {st.last_seen_at ? new Date(st.last_seen_at).toLocaleDateString("el-GR") : "ποτέ"}
+              </span>
+            </div>
+            <p className="muted" style={{ margin: "6px 0" }}>
+              {[...enrolled].map((id) => courseName.get(id)).filter(Boolean).join(" · ") || "Χωρίς μαθήματα"}
+            </p>
+            <details>
+              <summary className="muted">Αλλαγή μαθημάτων</summary>
+              <form action={updateEnrollments}>
+                <input type="hidden" name="id" value={st.id} />
+                {Object.entries(LEVELS).map(([lvl, label]) => {
+                  const list = courses.filter((c) => c.level === lvl);
+                  if (!list.length) return null;
+                  return (
+                    <div key={lvl}>
+                      <h3>{label}</h3>
+                      <div className="checks">
+                        {list.map((c) => (
+                          <label key={c.id}>
+                            <input type="checkbox" name="courses" value={c.id} defaultChecked={enrolled.has(c.id)} /> {c.name}
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+                <p><button className="secondary">Αποθήκευση μαθημάτων</button></p>
+              </form>
+            </details>
+            <div className="row" style={{ marginTop: 10 }}>
+              <RegenerateKey id={st.id} />
+              <form action={setActive}>
+                <input type="hidden" name="id" value={st.id} />
+                <input type="hidden" name="active" value={st.active ? "false" : "true"} />
+                <button className={st.active ? "danger" : "secondary"}>{st.active ? "Απενεργοποίηση" : "Ενεργοποίηση"}</button>
+              </form>
+            </div>
+          </div>
+        );
+      })}
+
+      <h2>Υλικό</h2>
+      <div className="card">
+        {materials?.length ? (
+          <table>
+            <tbody>
+              {materials.map((m) => (
+                <tr key={m.id}>
+                  <td><a href={`/me/file/${m.id}`} target="_blank">{m.title}</a></td>
+                  <td><span className="tag">{KIND_LABELS[m.kind] ?? m.kind}</span></td>
+                  <td className="muted">{m.course_id ? courseName.get(m.course_id) ?? "—" : "—"}{m.is_library ? " · βιβλιοθήκη" : ""}</td>
+                  <td>
+                    <form action={deleteMaterial}>
+                      <input type="hidden" name="id" value={m.id} />
+                      <button className="danger">Διαγραφή</button>
+                    </form>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p className="muted">Δεν έχει ανέβει υλικό ακόμα.</p>
+        )}
+      </div>
+    </>
+  );
+}

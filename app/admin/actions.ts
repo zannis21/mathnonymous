@@ -1,0 +1,154 @@
+"use server";
+
+import crypto from "crypto";
+import QRCode from "qrcode";
+import { cookies, headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { BUCKET, db, ensureBucket } from "@/lib/supabase";
+import { hashKey, newKey } from "@/lib/keys";
+import { ADMIN_COOKIE, ADMIN_DAYS, cookieOptions, isAdmin, makeToken } from "@/lib/session";
+import type { ActionState } from "@/lib/labels";
+
+async function requireAdmin() {
+  if (!(await isAdmin())) throw new Error("Unauthorized");
+}
+
+// ---------- Admin login ----------
+export async function adminLogin(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const real = process.env.ADMIN_PASSWORD ?? "";
+  if (real.length < 12) return { error: "Το ADMIN_PASSWORD δεν έχει οριστεί στο Vercel (τουλάχιστον 12 χαρακτήρες)." };
+  const given = crypto.createHash("sha256").update(String(form.get("password") ?? "")).digest();
+  const expected = crypto.createHash("sha256").update(real).digest();
+  if (!crypto.timingSafeEqual(given, expected)) {
+    await new Promise((r) => setTimeout(r, 1000)); // slow down guessing
+    return { error: "Λάθος κωδικός." };
+  }
+  (await cookies()).set(ADMIN_COOKIE, makeToken("admin", ADMIN_DAYS), cookieOptions(ADMIN_DAYS));
+  redirect("/admin");
+}
+
+export async function adminLogout() {
+  (await cookies()).delete(ADMIN_COOKIE);
+  redirect("/admin");
+}
+
+// ---------- Keys & QR ----------
+async function siteOrigin(): Promise<string> {
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
+  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
+  return `${proto}://${host}`;
+}
+
+async function keyPayload(alias: string, key: string): Promise<ActionState> {
+  const url = `${await siteOrigin()}/k/${key}`;
+  const qr = await QRCode.toString(url, { type: "svg", margin: 1, width: 220 });
+  return { ok: true, alias, key, url, qr };
+}
+
+// ---------- Students ----------
+export async function createStudent(_prev: ActionState, form: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const alias = String(form.get("alias") ?? "").trim();
+  const courseIds = form.getAll("courses").map(String);
+  if (!alias) return { error: "Δώσε ψευδώνυμο." };
+
+  const key = newKey();
+  const s = db();
+  const { data, error } = await s.from("students").insert({ alias, access_key_hash: hashKey(key) }).select("id").single();
+  if (error) return { error: error.code === "23505" ? "Υπάρχει ήδη μαθητής με αυτό το ψευδώνυμο." : error.message };
+
+  if (courseIds.length) {
+    const { error: e2 } = await s.from("enrollments").insert(courseIds.map((c) => ({ student_id: data.id, course_id: c })));
+    if (e2) return { error: e2.message };
+  }
+  revalidatePath("/admin");
+  return keyPayload(alias, key);
+}
+
+export async function regenerateKey(_prev: ActionState, form: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const id = String(form.get("id"));
+  const key = newKey();
+  const { data, error } = await db().from("students").update({ access_key_hash: hashKey(key) }).eq("id", id).select("alias").single();
+  if (error) return { error: error.message };
+  return keyPayload(data.alias, key);
+}
+
+export async function setActive(form: FormData) {
+  await requireAdmin();
+  await db().from("students").update({ active: form.get("active") === "true" }).eq("id", String(form.get("id")));
+  revalidatePath("/admin");
+}
+
+export async function updateEnrollments(form: FormData) {
+  await requireAdmin();
+  const id = String(form.get("id"));
+  const courseIds = form.getAll("courses").map(String);
+  const s = db();
+  await s.from("enrollments").delete().eq("student_id", id);
+  if (courseIds.length) await s.from("enrollments").insert(courseIds.map((c) => ({ student_id: id, course_id: c })));
+  revalidatePath("/admin");
+}
+
+// ---------- Materials ----------
+export async function getUploadUrl(filename: string): Promise<{ path: string; token: string }> {
+  await requireAdmin();
+  await ensureBucket();
+  const safe = filename.normalize("NFD").replace(/[^\w.\-]/g, "_").slice(-80);
+  const path = `${new Date().getFullYear()}/${crypto.randomUUID()}-${safe}`;
+  const { data, error } = await db().storage.from(BUCKET).createSignedUploadUrl(path);
+  if (error || !data) throw new Error(error?.message ?? "Upload URL failed");
+  return { path: data.path, token: data.token };
+}
+
+export async function createMaterial(input: {
+  title: string;
+  kind: string;
+  courseId: string | null;
+  pdfPath: string;
+  texPath: string | null;
+  library: boolean;
+  studentIds: string[];
+  lessonDate: string;
+}): Promise<ActionState> {
+  await requireAdmin();
+  if (!input.title.trim()) return { error: "Δώσε τίτλο." };
+  if (input.library && !input.courseId) return { error: "Για τη βιβλιοθήκη διάλεξε μάθημα." };
+  const s = db();
+  const { data, error } = await s
+    .from("materials")
+    .insert({
+      title: input.title.trim(),
+      kind: input.kind,
+      course_id: input.courseId,
+      pdf_path: input.pdfPath,
+      tex_path: input.texPath,
+      is_library: input.library,
+    })
+    .select("id")
+    .single();
+  if (error) return { error: error.message };
+
+  if (input.studentIds.length) {
+    const { error: e2 } = await s
+      .from("student_materials")
+      .insert(input.studentIds.map((sid) => ({ student_id: sid, material_id: data.id, lesson_date: input.lessonDate })));
+    if (e2) return { error: e2.message };
+  }
+  revalidatePath("/admin");
+  return { ok: true };
+}
+
+export async function deleteMaterial(form: FormData) {
+  await requireAdmin();
+  const id = String(form.get("id"));
+  const s = db();
+  const { data: m } = await s.from("materials").select("pdf_path, tex_path").eq("id", id).maybeSingle();
+  if (m) {
+    await s.storage.from(BUCKET).remove([m.pdf_path, m.tex_path].filter(Boolean) as string[]);
+    await s.from("materials").delete().eq("id", id);
+  }
+  revalidatePath("/admin");
+}
