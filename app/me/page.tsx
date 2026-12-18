@@ -28,28 +28,38 @@ export default async function MyPage() {
     .filter((c): c is Course => !!c)
     .sort((a, b) => a.sort_order - b.sort_order);
 
-  const { data: mineRaw } = await s
+  const { data: mineRaw, error: mineErr } = await s
     .from("student_materials")
     .select("lesson_date, materials(id, title, kind, course_id, created_at)")
     .eq("student_id", id)
     .order("lesson_date", { ascending: false });
+  if (mineErr) throw new Error(`Database error: ${mineErr.message}`);
   const mine = (mineRaw ?? [])
     .map((r: { lesson_date: string; materials: Material | Material[] | null }) => ({ date: r.lesson_date, m: one(r.materials) }))
     .filter((r): r is { date: string; m: Material } => !!r.m);
 
   const courseIds = courses.map((c) => c.id);
-  const { data: libRaw } = courseIds.length
+  const { data: libRaw, error: libErr } = courseIds.length
     ? await s
         .from("materials")
         .select("id, title, kind, course_id, created_at")
         .eq("is_library", true)
         .in("course_id", courseIds)
         .order("created_at", { ascending: false })
-    : { data: [] as Material[] };
+    : { data: [] as Material[], error: null };
+  if (libErr) throw new Error(`Database error: ${libErr.message}`);
   const library = (libRaw ?? []) as Material[];
+
+  // Also show courses of materials assigned directly to the student, even if not enrolled.
+  const extraIds = [...new Set(mine.map((r) => r.m.course_id).filter((c): c is string => !!c && !courseIds.includes(c)))];
+  const { data: extraRaw } = extraIds.length
+    ? await s.from("courses").select("id, name, sort_order").in("id", extraIds)
+    : { data: [] as Course[] };
+  const extra = ((extraRaw ?? []) as Course[]).sort((a, b) => a.sort_order - b.sort_order);
 
   const sections = [
     ...courses.map((c) => ({ key: c.id, name: c.name })),
+    ...extra.map((c) => ({ key: c.id, name: c.name })),
     { key: "none", name: "Γενικά" },
   ];
 
