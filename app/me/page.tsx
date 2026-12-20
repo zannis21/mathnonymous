@@ -3,6 +3,7 @@ import { db } from "@/lib/supabase";
 import { currentStudentId } from "@/lib/session";
 import { KIND_LABELS } from "@/lib/labels";
 import { logout } from "../actions";
+import Assignments from "./Assignments";
 
 export const dynamic = "force-dynamic";
 
@@ -70,6 +71,8 @@ export default async function MyPage() {
         <form action={logout}><button className="secondary">Έξοδος</button></form>
       </div>
 
+      <Assignments studentId={id} />
+
       {courses.length === 0 && mine.length === 0 && (
         <p className="card muted">Δεν υπάρχει ακόμα υλικό. Θα εμφανιστεί εδώ μόλις ανέβει.</p>
       )}
@@ -114,7 +117,7 @@ export default async function MyPage() {
         );
       })}
 
-      <p className="muted">Εξάσκηση και πρόοδος: έρχονται σύντομα.</p>
+      <p className="muted">Εξάσκηση με αυτόματο έλεγχο και πρόοδος: έρχονται σύντομα.</p>
     </>
   );
 }

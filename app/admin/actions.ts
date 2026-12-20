@@ -152,3 +152,94 @@ export async function deleteMaterial(form: FormData) {
   }
   revalidatePath("/admin");
 }
+
+// ---------- Homework (assignments) ----------
+export async function createAssignment(input: {
+  title: string;
+  courseId: string | null;
+  instructions: string;
+  pdfPath: string | null;
+  dueDate: string | null;
+  maxScore: number;
+  studentIds: string[];
+}): Promise<ActionState> {
+  await requireAdmin();
+  if (!input.title.trim()) return { error: "Δώσε τίτλο." };
+  if (!input.studentIds.length) return { error: "Διάλεξε τουλάχιστον έναν μαθητή." };
+  const max = Number.isFinite(input.maxScore) && input.maxScore > 0 ? Math.round(input.maxScore) : 100;
+  const s = db();
+  const { data, error } = await s
+    .from("assignments")
+    .insert({
+      title: input.title.trim(),
+      course_id: input.courseId,
+      instructions: input.instructions.trim() || null,
+      pdf_path: input.pdfPath,
+      due_at: input.dueDate ? new Date(`${input.dueDate}T23:59:00+02:00`).toISOString() : null,
+      max_score: max,
+    })
+    .select("id")
+    .single();
+  if (error) return { error: error.message };
+  const { error: e2 } = await s
+    .from("assignment_students")
+    .insert(input.studentIds.map((sid) => ({ assignment_id: data.id, student_id: sid })));
+  if (e2) return { error: e2.message };
+  revalidatePath("/admin");
+  return { ok: true };
+}
+
+export async function gradeSubmission(input: {
+  submissionId: string;
+  assignmentId: string;
+  score: number | null;
+  feedback: string;
+  correctedPath: string | null;
+}): Promise<ActionState> {
+  await requireAdmin();
+  const s = db();
+  const { data: a } = await s.from("assignments").select("max_score").eq("id", input.assignmentId).maybeSingle();
+  if (!a) return { error: "Η άσκηση δεν βρέθηκε." };
+  if (input.score !== null && (input.score < 0 || input.score > a.max_score)) return { error: `Ο βαθμός πρέπει να είναι από 0 έως ${a.max_score}.` };
+
+  const update: Record<string, unknown> = {
+    status: "graded",
+    score: input.score,
+    feedback: input.feedback.trim() || null,
+    graded_at: new Date().toISOString(),
+  };
+  if (input.correctedPath) {
+    const { data: old } = await s.from("submissions").select("corrected_path").eq("id", input.submissionId).maybeSingle();
+    if (old?.corrected_path) await s.storage.from(BUCKET).remove([old.corrected_path]);
+    update.corrected_path = input.correctedPath;
+  }
+  const { error } = await s.from("submissions").update(update).eq("id", input.submissionId).eq("assignment_id", input.assignmentId);
+  if (error) return { error: error.message };
+  revalidatePath(`/admin/assignments/${input.assignmentId}`);
+  return { ok: true };
+}
+
+// Lets the student submit again (e.g. "ξαναπροσπάθησε").
+export async function reopenSubmission(form: FormData) {
+  await requireAdmin();
+  const id = String(form.get("id"));
+  const assignmentId = String(form.get("assignmentId"));
+  await db().from("submissions").update({ status: "submitted" }).eq("id", id);
+  revalidatePath(`/admin/assignments/${assignmentId}`);
+}
+
+export async function deleteAssignment(form: FormData) {
+  await requireAdmin();
+  const id = String(form.get("id"));
+  const s = db();
+  const { data: a } = await s.from("assignments").select("pdf_path").eq("id", id).maybeSingle();
+  const { data: subs } = await s.from("submissions").select("files, corrected_path").eq("assignment_id", id);
+  const paths = [
+    a?.pdf_path,
+    ...(subs ?? []).flatMap((x: { files: string[]; corrected_path: string | null }) => [...x.files, x.corrected_path]),
+  ].filter(Boolean) as string[];
+  if (paths.length) await s.storage.from(BUCKET).remove(paths);
+  await s.from("assignments").delete().eq("id", id);
+  revalidatePath("/admin");
+  redirect("/admin");
+}

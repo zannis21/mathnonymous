@@ -5,6 +5,8 @@ import AdminLogin from "./AdminLogin";
 import NewStudentForm from "./NewStudentForm";
 import RegenerateKey from "./RegenerateKey";
 import UploadForm from "./UploadForm";
+import NewAssignmentForm from "./NewAssignmentForm";
+import ConfirmButton from "./ConfirmButton";
 import { adminLogout, deleteMaterial, setActive, updateEnrollments } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -36,11 +38,24 @@ export default async function AdminPage() {
   }
 
   const s = db();
-  const [{ data: coursesRaw }, { data: studentsRaw }, { data: materials }] = await Promise.all([
+  const [{ data: coursesRaw }, { data: studentsRaw }, { data: materials }, { data: assignmentsRaw }] = await Promise.all([
     s.from("courses").select("id, name, level, sort_order").eq("active", true).order("sort_order"),
     s.from("students").select("id, alias, active, last_seen_at, enrollments(course_id)").order("created_at", { ascending: false }),
     s.from("materials").select("id, title, kind, course_id, is_library, created_at").order("created_at", { ascending: false }).limit(100),
+    s.from("assignments")
+      .select("id, title, course_id, due_at, assignment_students(student_id), submissions(status)")
+      .order("created_at", { ascending: false })
+      .limit(50),
   ]);
+  type AssignmentRow = {
+    id: string;
+    title: string;
+    course_id: string | null;
+    due_at: string | null;
+    assignment_students: { student_id: string }[];
+    submissions: { status: string }[];
+  };
+  const assignments = (assignmentsRaw ?? []) as AssignmentRow[];
   const courses = (coursesRaw ?? []) as Course[];
   const students = (studentsRaw ?? []) as StudentRow[];
   const courseName = new Map(courses.map((c) => [c.id, c.name]));
@@ -54,6 +69,32 @@ export default async function AdminPage() {
         <h1>Διαχείριση</h1>
         <form action={adminLogout}><button className="secondary">Έξοδος</button></form>
       </div>
+
+      <h2>Ασκήσεις για παράδοση</h2>
+      {assignments.length > 0 && (
+        <div className="card">
+          <ul className="list">
+            {assignments.map((a) => {
+              const total = a.assignment_students.length;
+              const submitted = a.submissions.length;
+              const toGrade = a.submissions.filter((x) => x.status === "submitted").length;
+              return (
+                <li key={a.id}>
+                  <a href={`/admin/assignments/${a.id}`}>{a.title}</a>
+                  <span className="row">
+                    {toGrade > 0 && <span className="tag" style={{ background: "#fdeeee", color: "var(--danger)" }}>{toGrade} για διόρθωση</span>}
+                    <span className="muted">{submitted}/{total} παρέδωσαν</span>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+      <details className="card">
+        <summary><b>+ Νέα άσκηση για παράδοση</b></summary>
+        <NewAssignmentForm courses={courses} students={studentsForUpload} />
+      </details>
 
       <h2>Ανέβασμα υλικού</h2>
       <UploadForm courses={courses} students={studentsForUpload} />
@@ -124,7 +165,7 @@ export default async function AdminPage() {
                   <td>
                     <form action={deleteMaterial}>
                       <input type="hidden" name="id" value={m.id} />
-                      <button className="danger">Διαγραφή</button>
+                      <ConfirmButton message="Οριστική διαγραφή αυτού του αρχείου;">Διαγραφή</ConfirmButton>
                     </form>
                   </td>
                 </tr>
