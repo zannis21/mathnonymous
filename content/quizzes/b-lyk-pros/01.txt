@@ -1,0 +1,54 @@
+Q: Δύο διανύσματα είναι ίσα όταν έχουν την ίδια κατεύθυνση και το ίδιο μέτρο.
+* Σωστό
+- Λάθος
+E: Αυτός είναι ο ορισμός της ισότητας διανυσμάτων.
+
+Q: Για οποιαδήποτε σημεία $A$, $B$, $\Gamma$ ισχύει:
+* $\overrightarrow{AB}+\overrightarrow{B\Gamma}=\overrightarrow{A\Gamma}$
+- $\overrightarrow{AB}+\overrightarrow{B\Gamma}=\overrightarrow{\Gamma A}$
+- $\overrightarrow{AB}-\overrightarrow{B\Gamma}=\overrightarrow{A\Gamma}$
+- $\overrightarrow{AB}+\overrightarrow{A\Gamma}=\overrightarrow{B\Gamma}$
+E: Είναι ο κανόνας του τριγώνου για την πρόσθεση διανυσμάτων.
+
+Q: Το εσωτερικό γινόμενο δύο μη μηδενικών διανυσμάτων που σχηματίζουν γωνία $\theta$ είναι:
+* $\vec{\alpha}\cdot\vec{\beta}=|\vec{\alpha}|\,|\vec{\beta}|\,\sigma\upsilon\nu\theta$
+- $\vec{\alpha}\cdot\vec{\beta}=|\vec{\alpha}|\,|\vec{\beta}|\,\eta\mu\theta$
+- $\vec{\alpha}\cdot\vec{\beta}=|\vec{\alpha}|+|\vec{\beta}|$
+- $\vec{\alpha}\cdot\vec{\beta}=\theta\,|\vec{\alpha}|$
+E: Το αποτέλεσμα είναι αριθμός, όχι διάνυσμα.
+
+Q: Για μη μηδενικά διανύσματα ισχύει: $\vec{\alpha}\perp\vec{\beta}\iff\vec{\alpha}\cdot\vec{\beta}=0$.
+* Σωστό
+- Λάθος
+E: $\sigma\upsilon\nu 90^\circ=0$.
+
+Q: Αν $A(1,2)$ και $B(4,6)$, τότε το μέτρο $|\overrightarrow{AB}|$ είναι:
+- $3$
+- $4$
+* $5$
+- $7$
+E: $\overrightarrow{AB}=(3,4)$, άρα $|\overrightarrow{AB}|=\sqrt{9+16}=5$.
+
+Q: Οι συντεταγμένες του μέσου $M$ του τμήματος $AB$, με $A(x_1,y_1)$ και $B(x_2,y_2)$, είναι:
+* $\left(\frac{x_1+x_2}{2},\frac{y_1+y_2}{2}\right)$
+- $(x_2-x_1,\,y_2-y_1)$
+- $(x_1+x_2,\,y_1+y_2)$
+- $\left(\frac{x_2-x_1}{2},\frac{y_2-y_1}{2}\right)$
+E: Είναι ο μέσος όρος των συντεταγμένων.
+
+Q: Για τα διανύσματα $\vec{\alpha}=(x_1,y_1)$, $\vec{\beta}=(x_2,y_2)$ ισχύει: $\vec{\alpha}\parallel\vec{\beta}\iff x_1y_2-x_2y_1=0$.
+* Σωστό
+- Λάθος
+E: Δύο διανύσματα είναι παράλληλα όταν η ορίζουσά τους $\det(\vec{\alpha},\vec{\beta})$ είναι μηδέν.
+
+Q: Αν $\vec{\alpha}=(1,2)$ και $\vec{\beta}=(3,-1)$, τότε $\vec{\alpha}\cdot\vec{\beta}$ είναι:
+* $1$
+- $5$
+- $-1$
+- $(3,-2)$
+E: $1\cdot 3+2\cdot(-1)=1$.
+
+Q: Για κάθε διάνυσμα ισχύει $\vec{\alpha}^{\,2}=\vec{\alpha}\cdot\vec{\alpha}=|\vec{\alpha}|^2$.
+* Σωστό
+- Λάθος
+E: Η γωνία ενός διανύσματος με τον εαυτό του είναι $0^\circ$, και $\sigma\upsilon\nu 0^\circ=1$.

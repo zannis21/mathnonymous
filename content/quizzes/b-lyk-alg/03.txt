@@ -1,0 +1,63 @@
+Q: Για κάθε $x\in\mathbb{R}$ ισχύει $\eta\mu^2 x+\sigma\upsilon\nu^2 x=1$.
+* Σωστό
+- Λάθος
+E: Είναι η βασική τριγωνομετρική ταυτότητα.
+
+Q: Η περίοδος της συνάρτησης $f(x)=\eta\mu x$ είναι:
+- $\pi$
+* $2\pi$
+- $\frac{\pi}{2}$
+- $4\pi$
+E: $\eta\mu(x+2\pi)=\eta\mu x$ για κάθε $x$.
+
+Q: Η περίοδος της συνάρτησης $f(x)=\varepsilon\varphi x$ είναι:
+* $\pi$
+- $2\pi$
+- $\frac{\pi}{2}$
+- δεν είναι περιοδική
+E: $\varepsilon\varphi(x+\pi)=\varepsilon\varphi x$.
+
+Q: Ισχύει $\eta\mu(\pi-x)=\eta\mu x$.
+* Σωστό
+- Λάθος
+E: Παραπληρωματικές γωνίες έχουν ίσα ημίτονα.
+
+Q: Ισχύει $\sigma\upsilon\nu(-x)=-\sigma\upsilon\nu x$.
+- Σωστό
+* Λάθος
+E: Το συνημίτονο είναι άρτια συνάρτηση: $\sigma\upsilon\nu(-x)=\sigma\upsilon\nu x$.
+
+Q: Το $\eta\mu 2x$ είναι ίσο με:
+- $2\eta\mu x$
+* $2\eta\mu x\,\sigma\upsilon\nu x$
+- $\eta\mu^2 x-\sigma\upsilon\nu^2 x$
+- $\eta\mu x+\sigma\upsilon\nu x$
+E: Είναι ο τύπος του ημιτόνου διπλάσιας γωνίας.
+
+Q: Οι λύσεις της εξίσωσης $\eta\mu x=0$ είναι:
+* $x=\kappa\pi$, $\kappa\in\mathbb{Z}$
+- $x=2\kappa\pi$, $\kappa\in\mathbb{Z}$
+- $x=\kappa\pi+\frac{\pi}{2}$, $\kappa\in\mathbb{Z}$
+- μόνο $x=0$
+E: Το ημίτονο μηδενίζεται στα ακέραια πολλαπλάσια του $\pi$.
+
+Q: Το $\sigma\upsilon\nu(\alpha+\beta)$ είναι ίσο με:
+- $\sigma\upsilon\nu\alpha\,\sigma\upsilon\nu\beta+\eta\mu\alpha\,\eta\mu\beta$
+* $\sigma\upsilon\nu\alpha\,\sigma\upsilon\nu\beta-\eta\mu\alpha\,\eta\mu\beta$
+- $\sigma\upsilon\nu\alpha+\sigma\upsilon\nu\beta$
+- $\eta\mu\alpha\,\sigma\upsilon\nu\beta+\sigma\upsilon\nu\alpha\,\eta\mu\beta$
+E: Η τελευταία επιλογή είναι ο τύπος για το $\eta\mu(\alpha+\beta)$.
+
+Q: Η μέγιστη τιμή της $f(x)=3\eta\mu x$ είναι:
+- $1$
+* $3$
+- $-3$
+- $\frac{1}{3}$
+E: $-1\leq \eta\mu x\leq 1$, άρα $-3\leq f(x)\leq 3$.
+
+Q: Το $\eta\mu 30^\circ$ είναι ίσο με:
+* $\frac{1}{2}$
+- $\frac{\sqrt{3}}{2}$
+- $\frac{\sqrt{2}}{2}$
+- $1$
+E: Είναι βασική τιμή που πρέπει να θυμάσαι.
