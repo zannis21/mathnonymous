@@ -93,7 +93,10 @@ export default async function AdminPage() {
         ) : (
           <p className="muted" style={{ margin: 0 }}>Κανένα κλεισμένο μάθημα.</p>
         )}
-        <p style={{ marginBottom: 0 }}><a href="/admin/schedule">Πρόγραμμα & διαθέσιμες ώρες →</a></p>
+        <p className="row" style={{ marginBottom: 0, gap: 20 }}>
+          <a href="/admin/schedule">Πρόγραμμα & διαθέσιμες ώρες →</a>
+          <a href="/admin/quizzes">Τεστ θεωρίας →</a>
+        </p>
       </div>
 
       <h2>Ασκήσεις για παράδοση</h2>

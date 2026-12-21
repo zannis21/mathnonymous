@@ -4,6 +4,7 @@ import { currentStudentId } from "@/lib/session";
 import { KIND_LABELS } from "@/lib/labels";
 import { logout } from "../actions";
 import Assignments from "./Assignments";
+import Quizzes from "./Quizzes";
 import { fmtDateTime } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
@@ -93,6 +94,8 @@ export default async function MyPage() {
       </section>
 
       <Assignments studentId={id} />
+
+      <Quizzes studentId={id} courseIds={courseIds} />
 
       {courses.length === 0 && mine.length === 0 && (
         <p className="card muted">Δεν υπάρχει ακόμα υλικό. Θα εμφανιστεί εδώ μόλις ανέβει.</p>
