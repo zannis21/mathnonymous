@@ -14,6 +14,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <a href="/" className="brand">Math<span>nonymous</span></a>
         </header>
         <main>{children}</main>
+        <footer className="muted" style={{ textAlign: "center", padding: "0 16px 32px" }}>
+          <a href="/privacy" style={{ color: "inherit" }}>Πολιτική απορρήτου</a>
+        </footer>
       </body>
     </html>
   );
