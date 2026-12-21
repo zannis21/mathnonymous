@@ -6,6 +6,7 @@ import { BUCKET, db, ensureBucket } from "@/lib/supabase";
 import { currentStudentId } from "@/lib/session";
 import { isActiveStudent, isAssigned, submissionPrefix } from "@/lib/assignments";
 import { safeName } from "@/lib/labels";
+import { notifyTeacher } from "@/lib/notify";
 
 async function requireStudentFor(assignmentId: string): Promise<string> {
   const sid = await currentStudentId();
@@ -59,6 +60,15 @@ export async function submitAssignment(assignmentId: string, paths: string[], no
   // Resubmission replaces the previous files.
   const stale = ((old?.files as string[] | undefined) ?? []).filter((p) => !paths.includes(p));
   if (stale.length) await s.storage.from(BUCKET).remove(stale);
+
+  const [{ data: st }, { data: a }] = await Promise.all([
+    s.from("students").select("alias").eq("id", sid).single(),
+    s.from("assignments").select("title").eq("id", assignmentId).single(),
+  ]);
+  await notifyTeacher(
+    `📝 ${old ? "Νέα παράδοση (ξανά)" : "Νέα παράδοση"}: ${st?.alias ?? "?"}
+${a?.title ?? ""} · ${paths.length} αρχεία${note.trim() ? `\n«${note.trim()}»` : ""}`
+  );
 
   revalidatePath("/me");
   return { ok: true };

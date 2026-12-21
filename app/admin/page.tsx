@@ -7,6 +7,7 @@ import RegenerateKey from "./RegenerateKey";
 import UploadForm from "./UploadForm";
 import NewAssignmentForm from "./NewAssignmentForm";
 import ConfirmButton from "./ConfirmButton";
+import { fmtDateTime } from "@/lib/time";
 import { adminLogout, deleteMaterial, setActive, updateEnrollments } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -38,7 +39,7 @@ export default async function AdminPage() {
   }
 
   const s = db();
-  const [{ data: coursesRaw }, { data: studentsRaw }, { data: materials }, { data: assignmentsRaw }] = await Promise.all([
+  const [{ data: coursesRaw }, { data: studentsRaw }, { data: materials }, { data: assignmentsRaw }, { data: upcomingRaw }] = await Promise.all([
     s.from("courses").select("id, name, level, sort_order").eq("active", true).order("sort_order"),
     s.from("students").select("id, alias, active, last_seen_at, enrollments(course_id)").order("created_at", { ascending: false }),
     s.from("materials").select("id, title, kind, course_id, is_library, created_at").order("created_at", { ascending: false }).limit(100),
@@ -46,7 +47,15 @@ export default async function AdminPage() {
       .select("id, title, course_id, due_at, assignment_students(student_id), submissions(status)")
       .order("created_at", { ascending: false })
       .limit(50),
+    s.from("lesson_slots")
+      .select("id, starts_at, location, students(alias)")
+      .not("student_id", "is", null)
+      .gt("starts_at", new Date().toISOString())
+      .order("starts_at")
+      .limit(5),
   ]);
+  type Upcoming = { id: string; starts_at: string; location: string | null; students: { alias: string } | { alias: string }[] | null };
+  const upcoming = (upcomingRaw ?? []) as Upcoming[];
   type AssignmentRow = {
     id: string;
     title: string;
@@ -68,6 +77,23 @@ export default async function AdminPage() {
       <div className="row" style={{ justifyContent: "space-between" }}>
         <h1>Διαχείριση</h1>
         <form action={adminLogout}><button className="secondary">Έξοδος</button></form>
+      </div>
+
+      <h2>Επόμενα μαθήματα</h2>
+      <div className="card">
+        {upcoming.length ? (
+          <ul className="list">
+            {upcoming.map((u) => (
+              <li key={u.id}>
+                <span><b>{fmtDateTime(u.starts_at)}</b>{u.location ? <span className="muted"> · {u.location}</span> : null}</span>
+                <span className="tag">{(Array.isArray(u.students) ? u.students[0]?.alias : u.students?.alias) ?? "?"}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="muted" style={{ margin: 0 }}>Κανένα κλεισμένο μάθημα.</p>
+        )}
+        <p style={{ marginBottom: 0 }}><a href="/admin/schedule">Πρόγραμμα & διαθέσιμες ώρες →</a></p>
       </div>
 
       <h2>Ασκήσεις για παράδοση</h2>

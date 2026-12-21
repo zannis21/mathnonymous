@@ -4,6 +4,7 @@ import { currentStudentId } from "@/lib/session";
 import { KIND_LABELS } from "@/lib/labels";
 import { logout } from "../actions";
 import Assignments from "./Assignments";
+import { fmtDateTime } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +23,15 @@ export default async function MyPage() {
   const { data: student, error } = await s.from("students").select("alias, active").eq("id", id).maybeSingle();
   if (error) throw new Error(`Database error: ${error.message}`); // show the real problem instead of looping
   if (!student?.active) redirect("/logout"); // clears the stale session, then goes to the login page
+
+  const { data: nextRaw } = await s
+    .from("lesson_slots")
+    .select("starts_at, location")
+    .eq("student_id", id)
+    .gt("starts_at", new Date().toISOString())
+    .order("starts_at")
+    .limit(1);
+  const next = (nextRaw ?? [])[0] as { starts_at: string; location: string | null } | undefined;
 
   const { data: enr } = await s.from("enrollments").select("courses(id, name, sort_order)").eq("student_id", id);
   const courses: Course[] = (enr ?? [])
@@ -70,6 +80,17 @@ export default async function MyPage() {
         <h1>Γεια σου, {student.alias}</h1>
         <form action={logout}><button className="secondary">Έξοδος</button></form>
       </div>
+
+      <section className="card row" style={{ justifyContent: "space-between" }}>
+        <span>
+          {next ? (
+            <>Επόμενο μάθημα: <b>{fmtDateTime(next.starts_at)}</b>{next.location ? <span className="muted"> · {next.location}</span> : null}</>
+          ) : (
+            <span className="muted">Δεν έχεις κλείσει επόμενο μάθημα.</span>
+          )}
+        </span>
+        <a className="btn" href="/me/book">Κλείσε μάθημα</a>
+      </section>
 
       <Assignments studentId={id} />
 
