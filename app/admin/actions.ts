@@ -253,7 +253,11 @@ export async function deleteStudent(form: FormData) {
   const { data: st } = await s.from("students").select("active").eq("id", id).maybeSingle();
   if (!st || st.active) return; // must be deactivated first
   const { data: subs } = await s.from("submissions").select("files, corrected_path").eq("student_id", id);
-  const paths = (subs ?? []).flatMap((x: { files: string[]; corrected_path: string | null }) => [...x.files, x.corrected_path]).filter(Boolean) as string[];
+  const { data: boardPages } = await s.from("board_pages").select("image_path").eq("student_id", id);
+  const paths = [
+    ...(subs ?? []).flatMap((x: { files: string[]; corrected_path: string | null }) => [...x.files, x.corrected_path]),
+    ...(boardPages ?? []).map((p: { image_path: string | null }) => p.image_path),
+  ].filter(Boolean) as string[];
   if (paths.length) await s.storage.from(BUCKET).remove(paths);
   await s.from("lesson_slots").update({ student_id: null, booked_at: null, student_note: null }).eq("student_id", id);
   await s.from("students").delete().eq("id", id);

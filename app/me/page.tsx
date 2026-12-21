@@ -90,7 +90,10 @@ export default async function MyPage() {
             <span className="muted">Δεν έχεις κλείσει επόμενο μάθημα.</span>
           )}
         </span>
-        <a className="btn" href="/me/book">Κλείσε μάθημα</a>
+        <span className="row">
+          <a className="btn" href="/me/board" style={{ background: "#fff", color: "var(--accent)" }}>Πίνακας μαθήματος</a>
+          <a className="btn" href="/me/book">Κλείσε μάθημα</a>
+        </span>
       </section>
 
       <Assignments studentId={id} />

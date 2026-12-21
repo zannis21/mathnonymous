@@ -170,6 +170,7 @@ export default async function AdminPage() {
               </form>
             </details>
             <div className="row" style={{ marginTop: 10 }}>
+              <a className="btn" href={`/admin/board/${st.id}`}>Πίνακας μαθήματος</a>
               <RegenerateKey id={st.id} />
               <form action={setActive}>
                 <input type="hidden" name="id" value={st.id} />
