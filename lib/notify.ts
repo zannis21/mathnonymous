@@ -1,9 +1,22 @@
 // Sends you a notification. Each channel is optional and turns on when its settings exist in Vercel:
+//   Phone push (ntfy app): NTFY_TOPIC
 //   Telegram: TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID
 //   Email (Resend): RESEND_API_KEY + NOTIFY_EMAIL (+ optional NOTIFY_FROM)
 // A failed notification never breaks the student's action.
 export async function notifyTeacher(text: string): Promise<{ sent: string[]; failed: string[] }> {
   const jobs: { name: string; run: Promise<Response> }[] = [];
+
+  const ntfyTopic = process.env.NTFY_TOPIC;
+  if (ntfyTopic) {
+    jobs.push({
+      name: "ntfy",
+      run: fetch(`https://ntfy.sh/${encodeURIComponent(ntfyTopic)}`, {
+        method: "POST",
+        headers: { Title: "Mathnonymous", "content-type": "text/plain; charset=utf-8" },
+        body: text,
+      }),
+    });
+  }
 
   const tgToken = process.env.TELEGRAM_BOT_TOKEN;
   const tgChat = process.env.TELEGRAM_CHAT_ID;

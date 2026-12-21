@@ -73,7 +73,7 @@ export async function adminCancelBooking(form: FormData) {
 export async function testNotification(): Promise<{ msg: string }> {
   await requireAdmin();
   const { sent, failed } = await notifyTeacher(`🔔 Δοκιμαστική ειδοποίηση από το Mathnonymous (${fmtDateTime(new Date())})`);
-  if (!sent.length && !failed.length) return { msg: "Δεν έχει ρυθμιστεί ακόμα κανένα κανάλι (Telegram ή email)." };
+  if (!sent.length && !failed.length) return { msg: "Δεν έχει ρυθμιστεί ακόμα κανένα κανάλι (ntfy, Telegram ή email)." };
   return { msg: [sent.length ? `Στάλθηκε: ${sent.join(", ")}` : "", failed.length ? `Απέτυχε: ${failed.join(", ")}` : ""].filter(Boolean).join(" · ") };
 }
 
