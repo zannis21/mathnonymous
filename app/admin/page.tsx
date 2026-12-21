@@ -8,7 +8,7 @@ import UploadForm from "./UploadForm";
 import NewAssignmentForm from "./NewAssignmentForm";
 import ConfirmButton from "./ConfirmButton";
 import { fmtDateTime } from "@/lib/time";
-import { adminLogout, deleteMaterial, setActive, updateEnrollments } from "./actions";
+import { adminLogout, deleteMaterial, deleteStudent, setActive, updateEnrollments } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -173,6 +173,12 @@ export default async function AdminPage() {
                 <input type="hidden" name="active" value={st.active ? "false" : "true"} />
                 <button className={st.active ? "danger" : "secondary"}>{st.active ? "Απενεργοποίηση" : "Ενεργοποίηση"}</button>
               </form>
+              {!st.active && (
+                <form action={deleteStudent}>
+                  <input type="hidden" name="id" value={st.id} />
+                  <ConfirmButton message={`Οριστική διαγραφή του ${st.alias} και όλων των στοιχείων του (εγγραφές, παραδόσεις, αρχεία); Δεν αναιρείται.`}>Οριστική διαγραφή</ConfirmButton>
+                </form>
+              )}
             </div>
           </div>
         );

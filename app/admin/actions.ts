@@ -243,3 +243,19 @@ export async function deleteAssignment(form: FormData) {
   revalidatePath("/admin");
   redirect("/admin");
 }
+
+// Permanently deletes an (already deactivated) student and everything of theirs:
+// enrollments, assigned lessons list, homework submissions + uploaded files. Booked slots become free again.
+export async function deleteStudent(form: FormData) {
+  await requireAdmin();
+  const id = String(form.get("id"));
+  const s = db();
+  const { data: st } = await s.from("students").select("active").eq("id", id).maybeSingle();
+  if (!st || st.active) return; // must be deactivated first
+  const { data: subs } = await s.from("submissions").select("files, corrected_path").eq("student_id", id);
+  const paths = (subs ?? []).flatMap((x: { files: string[]; corrected_path: string | null }) => [...x.files, x.corrected_path]).filter(Boolean) as string[];
+  if (paths.length) await s.storage.from(BUCKET).remove(paths);
+  await s.from("lesson_slots").update({ student_id: null, booked_at: null, student_note: null }).eq("student_id", id);
+  await s.from("students").delete().eq("id", id);
+  revalidatePath("/admin");
+}
