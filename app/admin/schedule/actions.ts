@@ -81,6 +81,7 @@ export async function telegramChatIds(): Promise<{ msg: string }> {
   await requireAdmin();
   if (!process.env.TELEGRAM_BOT_TOKEN) return { msg: "Λείπει το TELEGRAM_BOT_TOKEN στο Vercel." };
   const chats = await findTelegramChats();
+  if ("error" in chats) return { msg: chats.error };
   if (!chats.length) return { msg: "Δεν βρέθηκε συνομιλία. Στείλε πρώτα ένα μήνυμα (π.χ. «γεια») στο bot σου στο Telegram και ξαναπάτα." };
   return { msg: chats.map((c) => `${c.name}: ${c.id}`).join(" · ") };
 }

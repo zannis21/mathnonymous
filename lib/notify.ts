@@ -18,8 +18,8 @@ export async function notifyTeacher(text: string): Promise<{ sent: string[]; fai
     });
   }
 
-  const tgToken = process.env.TELEGRAM_BOT_TOKEN;
-  const tgChat = process.env.TELEGRAM_CHAT_ID;
+  const tgToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
+  const tgChat = process.env.TELEGRAM_CHAT_ID?.trim();
   if (tgToken && tgChat) {
     jobs.push({
       name: "Telegram",
@@ -63,11 +63,20 @@ export async function notifyTeacher(text: string): Promise<{ sent: string[]; fai
 }
 
 /** Finds the chat id of whoever last messaged your Telegram bot (setup helper). */
-export async function findTelegramChats(): Promise<{ id: number; name: string }[]> {
-  const token = process.env.TELEGRAM_BOT_TOKEN;
+export async function findTelegramChats(): Promise<{ id: number; name: string }[] | { error: string }> {
+  const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
   if (!token) return [];
+  const me = await fetch(`https://api.telegram.org/bot${token}/getMe`);
+  if (!me.ok) return { error: "Το TELEGRAM_BOT_TOKEN δεν είναι έγκυρο. Αντέγραψέ το ξανά ολόκληρο από τον BotFather." };
+  const bot = ((await me.json()) as { result?: { username?: string } }).result?.username;
   const res = await fetch(`https://api.telegram.org/bot${token}/getUpdates`);
-  if (!res.ok) return [];
+  if (!res.ok) return { error: `Το Telegram απάντησε με σφάλμα ${res.status}.` };
+  const list = await parseChats(res);
+  if (!list.length) return { error: `Το token είναι σωστό, για το bot @${bot}. Άνοιξε ΑΥΤΟ το bot στο Telegram, πάτα Start, στείλε «γεια» και ξαναπάτα.` };
+  return list;
+}
+
+async function parseChats(res: Response): Promise<{ id: number; name: string }[]> {
   const body = (await res.json()) as {
     result?: { message?: { chat?: { id: number; first_name?: string; username?: string } } }[];
   };
