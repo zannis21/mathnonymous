@@ -1,7 +1,7 @@
 // The privacy notice shown on /privacy and on the consent pages.
 // Fill in the [brackets] with your details. Change POLICY_VERSION in lib/consent.ts when the meaning changes.
-export const CONTROLLER = "[Ονοματεπώνυμο], [email], [ΑΦΜ]";
-export const CONTACT = "[email]";
+export const CONTROLLER = "Konstantinos Zannis, konstzan@gmail.com, ΑΦΜ 163593620";
+export const CONTACT = "konstzan@gmail.com";
 
 export default function PrivacyText() {
   return (
