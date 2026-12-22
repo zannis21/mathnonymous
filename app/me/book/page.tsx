@@ -5,6 +5,7 @@ import { isActiveStudent } from "@/lib/assignments";
 import { dayKey, fmtDateTime, fmtDay, fmtTime } from "@/lib/time";
 import { CANCEL_HOURS, MAX_UPCOMING } from "@/lib/booking";
 import { CancelButton, SlotPicker } from "./SlotPicker";
+import { requireConsent } from "@/lib/consent";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,7 @@ type Slot = { id: string; starts_at: string; duration_min: number; location: str
 export default async function BookPage() {
   const sid = await currentStudentId();
   if (!sid || !(await isActiveStudent(sid))) redirect("/logout");
+  await requireConsent(sid);
 
   const s = db();
   const now = new Date();

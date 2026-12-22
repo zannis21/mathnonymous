@@ -8,7 +8,9 @@ import UploadForm from "./UploadForm";
 import NewAssignmentForm from "./NewAssignmentForm";
 import ConfirmButton from "./ConfirmButton";
 import { fmtDateTime } from "@/lib/time";
-import { adminLogout, deleteMaterial, deleteStudent, setActive, updateEnrollments } from "./actions";
+import { adminLogout, deleteMaterial, deleteStudent, markPaperConsent, setActive, setNeedsParent, updateEnrollments } from "./actions";
+import ParentLink from "./ParentLink";
+import { POLICY_VERSION } from "@/lib/consent";
 
 export const dynamic = "force-dynamic";
 
@@ -65,6 +67,18 @@ export default async function AdminPage() {
     submissions: { status: string }[];
   };
   const assignments = (assignmentsRaw ?? []) as AssignmentRow[];
+  // Consent info (separate queries so the page still works before migration 007)
+  const [{ data: consentCols }, { data: consentRows }] = await Promise.all([
+    s.from("students").select("id, needs_parent_consent"),
+    s.from("consents").select("student_id, kind, signer_name, accepted_at").eq("policy_version", POLICY_VERSION),
+  ]);
+  const needsParent = new Map(((consentCols ?? []) as { id: string; needs_parent_consent: boolean }[]).map((x) => [x.id, x.needs_parent_consent]));
+  const consentsBy = new Map<string, { kind: string; signer_name: string | null; accepted_at: string }[]>();
+  for (const c of (consentRows ?? []) as { student_id: string; kind: string; signer_name: string | null; accepted_at: string }[]) {
+    consentsBy.set(c.student_id, [...(consentsBy.get(c.student_id) ?? []), c]);
+  }
+  const consentReady = consentCols !== null && consentRows !== null;
+
   const courses = (coursesRaw ?? []) as Course[];
   const students = (studentsRaw ?? []) as StudentRow[];
   const courseName = new Map(courses.map((c) => [c.id, c.name]));
@@ -146,6 +160,34 @@ export default async function AdminPage() {
             <p className="muted" style={{ margin: "6px 0" }}>
               {[...enrolled].map((id) => courseName.get(id)).filter(Boolean).join(" · ") || "Χωρίς μαθήματα"}
             </p>
+            {consentReady && (() => {
+              const np = needsParent.get(st.id) ?? true;
+              const list = consentsBy.get(st.id) ?? [];
+              const valid = list.find((c) => c.kind === "parent" || c.kind === "paper") ?? (!np ? list.find((c) => c.kind === "student") : undefined);
+              return (
+                <div className="row" style={{ margin: "6px 0", gap: 10 }}>
+                  {valid ? (
+                    <span className="tag" style={{ background: "#e6f4ec", color: "var(--ok)" }}>
+                      ✓ Συγκατάθεση: {valid.kind === "student" ? "ο ίδιος" : valid.signer_name} · {new Date(valid.accepted_at).toLocaleDateString("el-GR")}
+                    </span>
+                  ) : (
+                    <span className="tag" style={{ background: "#fdeeee", color: "var(--danger)" }}>Χωρίς συγκατάθεση: δεν μπορεί να μπει</span>
+                  )}
+                  <form action={setNeedsParent}>
+                    <input type="hidden" name="id" value={st.id} />
+                    <input type="hidden" name="value" value={np ? "false" : "true"} />
+                    <button className="secondary" title="Αλλαγή">{np ? "Κάτω των 15 (γονέας)" : "15+ (αποδέχεται ο ίδιος)"}</button>
+                  </form>
+                  {!valid && (
+                    <form action={markPaperConsent}>
+                      <input type="hidden" name="id" value={st.id} />
+                      <button className="secondary">Έχω χάρτινο έντυπο</button>
+                    </form>
+                  )}
+                </div>
+              );
+            })()}
+            {consentReady && <ParentLink id={st.id} />}
             <details>
               <summary className="muted">Αλλαγή μαθημάτων</summary>
               <form action={updateEnrollments}>

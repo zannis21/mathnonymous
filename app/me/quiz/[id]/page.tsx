@@ -5,12 +5,14 @@ import { isActiveStudent } from "@/lib/assignments";
 import { renderMath } from "@/lib/math";
 import { canTakeQuiz } from "@/lib/quiz";
 import QuizRunner from "./QuizRunner";
+import { requireConsent } from "@/lib/consent";
 
 export const dynamic = "force-dynamic";
 
 export default async function QuizPage({ params }: { params: Promise<{ id: string }> }) {
   const sid = await currentStudentId();
   if (!sid || !(await isActiveStudent(sid))) redirect("/logout");
+  await requireConsent(sid);
   const { id } = await params;
   if (!(await canTakeQuiz(id, sid))) notFound();
 

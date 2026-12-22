@@ -9,6 +9,7 @@ import { BUCKET, db, ensureBucket } from "@/lib/supabase";
 import { hashKey, newKey } from "@/lib/keys";
 import { ADMIN_COOKIE, ADMIN_DAYS, cookieOptions, isAdmin, makeToken } from "@/lib/session";
 import type { ActionState } from "@/lib/labels";
+import { POLICY_VERSION } from "@/lib/consent";
 
 async function requireAdmin() {
   if (!(await isAdmin())) throw new Error("Unauthorized");
@@ -262,4 +263,27 @@ export async function deleteStudent(form: FormData) {
   await s.from("lesson_slots").update({ student_id: null, booked_at: null, student_note: null }).eq("student_id", id);
   await s.from("students").delete().eq("id", id);
   revalidatePath("/admin");
+}
+
+
+// ---------- Consent ----------
+export async function setNeedsParent(form: FormData) {
+  await requireAdmin();
+  await db().from("students").update({ needs_parent_consent: form.get("value") === "true" }).eq("id", String(form.get("id")));
+  revalidatePath("/admin");
+}
+
+export async function markPaperConsent(form: FormData) {
+  await requireAdmin();
+  await db().from("consents").insert({ student_id: String(form.get("id")), kind: "paper", signer_name: "Έντυπο (χειρόγραφη υπογραφή)", policy_version: POLICY_VERSION });
+  revalidatePath("/admin");
+}
+
+export async function parentConsentLink(_prev: ActionState, form: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const { data } = await db().from("students").select("alias, consent_token").eq("id", String(form.get("id"))).single();
+  if (!data?.consent_token) return { error: "Τρέξε πρώτα το migration-007.sql." };
+  const url = `${await siteOrigin()}/consent/${data.consent_token}`;
+  const qr = await QRCode.toString(url, { type: "svg", margin: 1, width: 200 });
+  return { ok: true, alias: data.alias, url, qr };
 }

@@ -6,6 +6,7 @@ import { logout } from "../actions";
 import Assignments from "./Assignments";
 import Quizzes from "./Quizzes";
 import { fmtDateTime } from "@/lib/time";
+import { requireConsent } from "@/lib/consent";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +25,7 @@ export default async function MyPage() {
   const { data: student, error } = await s.from("students").select("alias, active").eq("id", id).maybeSingle();
   if (error) throw new Error(`Database error: ${error.message}`); // show the real problem instead of looping
   if (!student?.active) redirect("/logout"); // clears the stale session, then goes to the login page
+  await requireConsent(id);
 
   const { data: nextRaw } = await s
     .from("lesson_slots")
