@@ -20,7 +20,7 @@ export default async function QuizzesPage() {
   const [{ data, error }, { data: courses }] = await Promise.all([
     s.from("quizzes")
       .select("id, title, published, courses(name), quiz_questions(id), quiz_attempts(score, total)")
-      .order("created_at", { ascending: false }),
+      .order("title"),
     s.from("courses").select("id, name").eq("active", true).order("sort_order"),
   ]);
   const quizzes = (data ?? []) as Row[];

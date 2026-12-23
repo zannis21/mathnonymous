@@ -146,7 +146,6 @@ export default async function MyPage() {
         );
       })}
 
-      <p className="muted">Εξάσκηση με αυτόματο έλεγχο και πρόοδος: έρχονται σύντομα.</p>
     </>
   );
 }

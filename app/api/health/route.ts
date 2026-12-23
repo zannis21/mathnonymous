@@ -11,7 +11,9 @@ const CHECKS: { name: string; table: string; column?: string }[] = [
   { name: "004 lesson booking", table: "lesson_slots" },
   { name: "005 quizzes", table: "quiz_attempts" },
   { name: "006 board", table: "board_strokes" },
+  { name: "006 students.board_token", table: "students", column: "board_token" },
   { name: "007 consent", table: "consents" },
+  { name: "007 students.consent_token", table: "students", column: "consent_token" },
 ];
 
 export async function GET() {
