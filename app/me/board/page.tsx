@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { db } from "@/lib/supabase";
-import { currentStudentId } from "@/lib/session";
+import { currentStudentId, boardChannelToken } from "@/lib/session";
 import { isActiveStudent } from "@/lib/assignments";
 import { listPages, strokesOf } from "@/lib/board";
 import Board from "../../board/Board";
@@ -12,8 +12,8 @@ export default async function MyBoard() {
   const sid = await currentStudentId();
   if (!sid || !(await isActiveStudent(sid))) redirect("/logout");
   await requireConsent(sid);
-  const { data: st, error } = await db().from("students").select("alias, board_token").eq("id", sid).single();
-  if (error || !st?.board_token) {
+  const { data: st, error } = await db().from("students").select("alias").eq("id", sid).single();
+  if (error || !st) {
     return <p className="card muted">Ο πίνακας δεν είναι ακόμα διαθέσιμος.</p>;
   }
   const pages = await listPages(sid);
@@ -22,7 +22,7 @@ export default async function MyBoard() {
     <>
       <p><a href="/me">← Ο χώρος μου</a></p>
       <h1>Πίνακας μαθήματος</h1>
-      <Board studentId={sid} token={st.board_token} role="student" alias={st.alias} initialPages={pages} initialStrokes={strokes} />
+      <Board studentId={sid} token={boardChannelToken(sid)} role="student" alias={st.alias} initialPages={pages} initialStrokes={strokes} />
     </>
   );
 }

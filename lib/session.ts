@@ -52,3 +52,8 @@ export async function currentStudentId(): Promise<string | null> {
 export async function isAdmin(): Promise<boolean> {
   return readToken((await cookies()).get(ADMIN_COOKIE)?.value) === "admin";
 }
+
+/** Secret realtime channel id for a student's live board (derived, no DB column needed). */
+export function boardChannelToken(studentId: string): string {
+  return crypto.createHmac("sha256", secret()).update("board:" + studentId).digest("hex").slice(0, 32);
+}
