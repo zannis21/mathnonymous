@@ -10,6 +10,7 @@ import { hashKey, permanentKey, keyGeneration, nextGeneration } from "@/lib/keys
 import { ADMIN_COOKIE, ADMIN_DAYS, cookieOptions, isAdmin, makeToken } from "@/lib/session";
 import type { ActionState } from "@/lib/labels";
 import { POLICY_VERSION } from "@/lib/consent";
+import { deleteStudentProgress } from "@/lib/escape";
 
 async function requireAdmin() {
   if (!(await isAdmin())) throw new Error("Unauthorized");
@@ -277,6 +278,7 @@ export async function deleteStudent(form: FormData) {
   ].filter(Boolean) as string[];
   if (paths.length) await s.storage.from(BUCKET).remove(paths);
   await s.from("lesson_slots").update({ student_id: null, booked_at: null, student_note: null }).eq("student_id", id);
+  await deleteStudentProgress(id).catch(() => {});
   await s.from("students").delete().eq("id", id);
   revalidatePath("/admin");
 }

@@ -5,6 +5,7 @@ import { KIND_LABELS } from "@/lib/labels";
 import { logout } from "../actions";
 import Assignments from "./Assignments";
 import Quizzes from "./Quizzes";
+import Escapes from "./Escapes";
 import { fmtDateTime } from "@/lib/time";
 import { requireConsent } from "@/lib/consent";
 
@@ -101,6 +102,7 @@ export default async function MyPage() {
       <Assignments studentId={id} />
 
       <Quizzes studentId={id} courseIds={courseIds} />
+      <Escapes studentId={id} courseIds={courseIds} />
 
       {courses.length === 0 && mine.length === 0 && (
         <p className="card muted">Δεν υπάρχει ακόμα υλικό. Θα εμφανιστεί εδώ μόλις ανέβει.</p>

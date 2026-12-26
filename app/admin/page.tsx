@@ -110,6 +110,7 @@ export default async function AdminPage() {
         <p className="row" style={{ marginBottom: 0, gap: 20 }}>
           <a href="/admin/schedule">Πρόγραμμα & διαθέσιμες ώρες →</a>
           <a href="/admin/quizzes">Τεστ θεωρίας →</a>
+            <a href="/admin/escape">Escape rooms →</a>
         </p>
       </div>
 
