@@ -29,7 +29,7 @@ export default async function EscapePage({ params, searchParams }: { params: Pro
           <EscapeRunner roomId={id} initial={view} />
           <p className="muted"><a href={`/me/escape/${id}`}>🎮 Παίξε το ως παιχνίδι</a></p>
         </>
-      ) : mode !== "3d" ? (
+      ) : mode === "2d" ? (
         <>
           <EscapeGame roomId={id} title={room.title} initial={view} classicHref={`/me/escape/${id}?view=classic`} />
           <p className="muted" style={{ fontSize: 12 }}><a href={`/me/escape/${id}`}>🧊 Παίξε σε 3D</a></p>

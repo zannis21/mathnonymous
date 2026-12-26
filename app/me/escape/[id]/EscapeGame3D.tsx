@@ -292,8 +292,8 @@ export default function EscapeGame3D({ roomId, title, initial, classicHref, flat
           overflow: "hidden",
           userSelect: "none",
           width: "100%",
-          height: fs ? "100%" : undefined,
-          aspectRatio: fs ? undefined : mobile ? "4 / 3" : "16 / 9",
+          height: fs ? "100%" : mobile ? "min(74vh, 620px)" : undefined,
+          aspectRatio: fs || mobile ? undefined : "16 / 9",
           minHeight: paused ? 440 : 260,
         }}
       >
@@ -342,7 +342,7 @@ export default function EscapeGame3D({ roomId, title, initial, classicHref, flat
 
         {/* owl bubble */}
         {bubble && playing && !modal && (
-          <div style={{ position: "absolute", top: 46, left: 10, maxWidth: "min(46%, 340px)", minWidth: 190, zIndex: 3, ...parchment, padding: "8px 10px", fontSize: 13 }}>
+          <div style={{ position: "absolute", top: 46, left: 10, right: mobile ? 10 : undefined, maxWidth: mobile ? undefined : "min(46%, 340px)", minWidth: 190, zIndex: 3, ...parchment, padding: "8px 10px", fontSize: 13 }}>
             {bubble.title && <b style={{ display: "block", marginBottom: 4 }}>🦉 {bubble.title}</b>}
             <span dangerouslySetInnerHTML={{ __html: bubble.html }} />
             <div style={{ textAlign: "right", marginTop: 6 }}>
@@ -467,7 +467,7 @@ export default function EscapeGame3D({ roomId, title, initial, classicHref, flat
 function Joystick({ onMove }: { onMove: (x: number, y: number) => void }) {
   const [knob, setKnob] = useState<{ x: number; y: number } | null>(null);
   const origin = useRef<{ x: number; y: number; id: number } | null>(null);
-  const R = 44;
+  const R = 38;
   const move = (e: React.PointerEvent) => {
     const o = origin.current;
     if (!o || e.pointerId !== o.id) return;

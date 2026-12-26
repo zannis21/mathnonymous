@@ -21,6 +21,7 @@ export type World = {
   setPaused: (p: boolean) => void;
   setMove: (x: number, y: number) => void;
   activateCenter: () => void;
+  debug: () => { x: number; z: number; yaw: number };
   dispose: () => void;
 };
 
@@ -75,47 +76,68 @@ function stoneTextures() {
   const [c, g] = makeCanvas(S, S);
   const [b, gb] = makeCanvas(S, S);
   const r = rng(11);
-  g.fillStyle = "#211c18";
+  g.fillStyle = "#4a4038";
   g.fillRect(0, 0, S, S);
-  gb.fillStyle = "#000";
+  gb.fillStyle = "#202020";
   gb.fillRect(0, 0, S, S);
-  const rows = 8, bh = S / rows;
+  const rows = 10, bh = S / rows;
   for (let y = 0; y < rows; y++) {
     const n = 4 + Math.floor(r() * 3);
-    const ws = Array.from({ length: n }, () => 0.7 + r());
+    const ws = Array.from({ length: n }, () => 0.6 + r());
     const sum = ws.reduce((a, v) => a + v, 0);
     let x = r() * S;
     for (const wv of ws) {
       const bw = (wv / sum) * S;
-      const l = 0.7 + r() * 0.4;
-      const col = `rgb(${(122 * l) | 0},${(112 * l) | 0},${(102 * l) | 0})`;
-      const bump = `rgb(${(150 + r() * 70) | 0},${(150 + r() * 70) | 0},${(150 + r() * 70) | 0})`;
+      const l = 0.62 + r() * 0.45;
+      const hue = r() * 14 - 7;
+      const base = [118 * l + hue, 108 * l, 97 * l - hue];
       for (const ox of [0, -S]) {
-        g.fillStyle = col;
-        rr(g, x + ox + 3, y * bh + 3, bw - 6, bh - 6, 7);
-        gb.fillStyle = bump;
-        rr(gb, x + ox + 4, y * bh + 4, bw - 8, bh - 8, 8);
+        const x0 = x + ox + 2, y0 = y * bh + 2, w = bw - 4, h = bh - 4;
+        const gr = g.createLinearGradient(x0, y0, x0 + w * 0.6, y0 + h);
+        gr.addColorStop(0, `rgb(${base[0] * 1.12 | 0},${base[1] * 1.12 | 0},${base[2] * 1.12 | 0})`);
+        gr.addColorStop(1, `rgb(${base[0] * 0.82 | 0},${base[1] * 0.82 | 0},${base[2] * 0.82 | 0})`);
+        g.fillStyle = gr;
+        rr(g, x0, y0, w, h, 3 + r() * 4);
+        const bv = 150 + r() * 60;
+        const bg = gb.createRadialGradient(x0 + w / 2, y0 + h / 2, 2, x0 + w / 2, y0 + h / 2, Math.max(w, h) * 0.7);
+        bg.addColorStop(0, `rgb(${bv | 0},${bv | 0},${bv | 0})`);
+        bg.addColorStop(1, `rgb(${(bv * 0.6) | 0},${(bv * 0.6) | 0},${(bv * 0.6) | 0})`);
+        gb.fillStyle = bg;
+        rr(gb, x0 + 1, y0 + 1, w - 2, h - 2, 4);
+        // chips and cracks
+        for (let k = 0; k < 3; k++) {
+          g.strokeStyle = `rgba(20,15,10,${0.15 + r() * 0.2})`;
+          g.lineWidth = 0.8;
+          g.beginPath();
+          let cx = x0 + r() * w, cy = y0 + r() * h;
+          g.moveTo(cx, cy);
+          for (let q = 0; q < 4; q++) {
+            cx += (r() - 0.5) * 18;
+            cy += (r() - 0.5) * 10;
+            g.lineTo(cx, cy);
+          }
+          g.stroke();
+        }
       }
       x += bw;
     }
   }
-  for (let i = 0; i < 14000; i++) {
-    const x = r() * S, y = r() * S, a = r() * 0.18, s = 1 + r() * 2;
+  for (let i = 0; i < 26000; i++) {
+    const x = r() * S, y = r() * S, a = r() * 0.14, s = 0.8 + r() * 1.8;
     g.fillStyle = `rgba(0,0,0,${a})`;
     g.fillRect(x, y, s, s);
-    gb.fillStyle = `rgba(0,0,0,${a * 1.5})`;
+    gb.fillStyle = `rgba(0,0,0,${a * 1.3})`;
     gb.fillRect(x, y, s, s);
-    g.fillStyle = `rgba(255,235,210,${a * 0.35})`;
-    g.fillRect(r() * S, r() * S, 1.5, 1.5);
+    g.fillStyle = `rgba(255,240,220,${a * 0.4})`;
+    g.fillRect(r() * S, r() * S, 1, 1);
   }
-  // damp streaks
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 7; i++) {
     const x = r() * S;
     const gr = g.createLinearGradient(0, 0, 0, S);
     gr.addColorStop(0, "rgba(20,30,20,0)");
-    gr.addColorStop(1, "rgba(20,30,20,0.25)");
+    gr.addColorStop(1, "rgba(25,32,22,0.28)");
     g.fillStyle = gr;
-    g.fillRect(x, 0, 18 + r() * 30, S);
+    g.fillRect(x, r() * S * 0.5, 14 + r() * 40, S);
   }
   return { map: tex(c), bump: tex(b, false) };
 }
@@ -416,7 +438,7 @@ export function createWorld(canvas: HTMLCanvasElement, cb: WorldCallbacks, opts:
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.35;
   renderer.shadowMap.enabled = !opts.mobile;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x050308);
@@ -435,7 +457,7 @@ export function createWorld(canvas: HTMLCanvasElement, cb: WorldCallbacks, opts:
   const stone = stoneTextures();
   keep(stone.map);
   keep(stone.bump);
-  const wallMat = keep(new THREE.MeshStandardMaterial({ map: stone.map, bumpMap: stone.bump, bumpScale: 1.6, roughness: 0.95 }));
+  const wallMat = keep(new THREE.MeshStandardMaterial({ map: stone.map, bumpMap: stone.bump, bumpScale: 2.2, roughness: 0.92 }));
   const floorTex = keep(tex(woodCanvas([96, 62, 36], 6, 2, true)));
   const floorMat = keep(new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.8, bumpMap: floorTex, bumpScale: 0.6 }));
   const darkWoodTex = keep(tex(woodCanvas([70, 42, 24], 3, 4)));
@@ -481,7 +503,7 @@ export function createWorld(canvas: HTMLCanvasElement, cb: WorldCallbacks, opts:
   for (const z of [-2.6, -0.9, 0.8, 2.5]) box(X1 - X0, 0.22, 0.2, woodMat, 0, ROOM_H - 0.11, z, room).castShadow = false;
 
   const addWall = (w: number, h: number, x: number, y: number, z: number, ry: number) => {
-    const m = plane(w, h, wallMat, 2.4);
+    const m = plane(w, h, wallMat, 2.0);
     m.position.set(x, y, z);
     m.rotation.y = ry;
     room.add(m);
@@ -881,38 +903,38 @@ export function createWorld(canvas: HTMLCanvasElement, cb: WorldCallbacks, opts:
   }
 
   // ---------- chandelier
-  const chandLight = new THREE.PointLight(0xffb066, 9, 0, 2);
+  const chandLight = new THREE.PointLight(0xffb066, 11, 0, 2);
   {
     const g = new THREE.Group();
-    g.position.set(0, 2.45, 0.3);
+    g.position.set(0, 2.72, 0.2);
     room.add(g);
-    const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, ROOM_H - 2.45, 6), ironMat);
-    chain.position.y = (ROOM_H - 2.45) / 2;
+    const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, ROOM_H - 2.72, 6), ironMat);
+    chain.position.y = (ROOM_H - 2.72) / 2;
     g.add(chain);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.025, 8, 40), ironMat);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.022, 8, 40), ironMat);
     ring.rotation.x = Math.PI / 2;
     g.add(ring);
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2;
-      candle(g, Math.cos(a) * 0.45, 0.02, Math.sin(a) * 0.45, 0.12);
+      candle(g, Math.cos(a) * 0.38, 0.02, Math.sin(a) * 0.38, 0.1);
     }
-    chandLight.position.set(0, 2.25, 0.3);
+    chandLight.position.set(0, 2.55, 0.2);
     chandLight.castShadow = !opts.mobile;
     chandLight.shadow.mapSize.set(1024, 1024);
     chandLight.shadow.bias = -0.003;
     chandLight.shadow.radius = 4;
     room.add(chandLight);
-    candleLights.push({ l: chandLight, base: 9, ph: 1.3 });
+    candleLights.push({ l: chandLight, base: 11, ph: 1.3 });
   }
 
   // ---------- other light
-  const hemi = new THREE.HemisphereLight(0x48507a, 0x22160c, 0.9);
+  const hemi = new THREE.HemisphereLight(0x3c4060, 0x24180e, 0.7);
   scene.add(hemi);
   const moon = new THREE.DirectionalLight(0x9fb4ff, 1.1);
   moon.position.set(X0 - 3, 4.2, 1.9);
   moon.target.position.set(-1, 0, 1.6);
   scene.add(moon, moon.target);
-  const lantern = new THREE.PointLight(0xffc88a, 1.6, 7, 2);
+  const lantern = new THREE.PointLight(0xffdcb4, 0.75, 7, 2);
   lantern.position.set(0.2, -0.25, -0.1);
   camera.add(lantern);
 
@@ -1066,7 +1088,7 @@ export function createWorld(canvas: HTMLCanvasElement, cb: WorldCallbacks, opts:
     const w = canvas.clientWidth || 640, h = canvas.clientHeight || 360;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    camera.fov = w / h < 1.2 ? 78 : 68;
+    camera.fov = w / h < 0.8 ? 88 : w / h < 1.2 ? 78 : 68;
     camera.updateProjectionMatrix();
   };
   const ro = new ResizeObserver(resize);
@@ -1245,8 +1267,8 @@ export function createWorld(canvas: HTMLCanvasElement, cb: WorldCallbacks, opts:
       canvas.style.cursor = h ? "pointer" : "grab";
     }
     if (st.hover) {
-      const k = 0.35 + Math.sin(st.t * 6) * 0.15;
-      for (const m of st.hover.mats) { m.m.emissive.setRGB(0.9 * k, 0.65 * k, 0.3 * k); m.m.emissiveIntensity = 1; }
+      const k = 0.1 + Math.sin(st.t * 6) * 0.05;
+      for (const m of st.hover.mats) { m.m.emissive.setRGB(m.e.r + 0.9 * k, m.e.g + 0.6 * k, m.e.b + 0.25 * k); m.m.emissiveIntensity = Math.max(1, m.ei); }
     }
 
     renderer.render(scene, camera);
@@ -1321,6 +1343,9 @@ export function createWorld(canvas: HTMLCanvasElement, cb: WorldCallbacks, opts:
     setMove(x, y) {
       st.joy.x = x;
       st.joy.y = y;
+    },
+    debug() {
+      return { x: st.x, z: st.z, yaw: st.yaw };
     },
     activateCenter() {
       const r = pick(0, 0);
