@@ -1,4 +1,4 @@
-// A stylized young mathematician of the 1830s (inspired by Évariste Galois), faceless (a dark void with glowing eyes and mouth):
+// A stylized young mathematician of the 1830s (inspired by Évariste Galois), with a transparent face (only eyes and mouth show):
 // dark wavy hair, sideburns, navy frock coat, waistcoat, high white collar and
 // black cravat, carrying a lantern. Built from simple shapes; origin at the feet.
 import * as THREE from "three";
@@ -116,7 +116,8 @@ export function createHero(): Hero {
   const cap = mesh(new THREE.SphereGeometry(0.118, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.4), hair, head, 0, 0.03, -0.015);
   cap.scale.set(1.02, 1.1, 1.08);
   cap.rotation.x = -0.35;
-  const back = mesh(new THREE.SphereGeometry(0.112, 20, 14), hair, head, 0, 0.0, -0.05);
+  // back of the head only (a half shell), so the transparent face stays see-through
+  const back = mesh(new THREE.SphereGeometry(0.114, 20, 14, Math.PI * 1.5 - 1.25, 2.5, 0.15, 2.1), hair, head, 0, 0.0, -0.01);
   back.scale.set(1.02, 1.05, 0.95);
   const curls: [number, number, number, number][] = [
     [-0.065, 0.1, 0.055, 0.036], [-0.02, 0.118, 0.06, 0.038], [0.03, 0.115, 0.058, 0.036], [0.072, 0.092, 0.045, 0.034],
@@ -132,43 +133,24 @@ export function createHero(): Hero {
   void eye;
   void lip;
 
-  // Faceless: a deep night-sky void (stars, a faint nebula) instead of a face,
-  // with small glowing golden eyes and a thin glowing mouth line.
-  const sc = document.createElement("canvas");
-  sc.width = 256;
-  sc.height = 256;
-  {
-    const g = sc.getContext("2d")!;
-    const gr = g.createRadialGradient(128, 128, 10, 128, 128, 180);
-    gr.addColorStop(0, "#141a3a");
-    gr.addColorStop(1, "#04050d");
-    g.fillStyle = gr;
-    g.fillRect(0, 0, 256, 256);
-    const neb = g.createRadialGradient(90, 170, 5, 90, 170, 90);
-    neb.addColorStop(0, "rgba(90,70,160,.35)");
-    neb.addColorStop(1, "rgba(90,70,160,0)");
-    g.fillStyle = neb;
-    g.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 160; i++) {
-      g.fillStyle = `rgba(255,255,255,${0.35 + Math.random() * 0.65})`;
-      const r = Math.random() < 0.9 ? 1 : 2;
-      g.fillRect(Math.random() * 256, Math.random() * 256, r, r);
-    }
-  }
-  const starTex = new THREE.CanvasTexture(sc);
-  starTex.colorSpace = THREE.SRGBColorSpace;
-  const void_ = M({ color: 0xffffff, map: starTex, emissive: 0xffffff, emissiveMap: starTex, emissiveIntensity: 0.6, roughness: 1 });
-  face.material = void_;
-  neck.material = M({ color: 0x05060c, roughness: 1 });
-  const glowEye = M({ color: 0xffe9a8, emissive: 0xffc44a, emissiveIntensity: 2.6 });
+  // Transparent face: the head is invisible except for a faint glassy outline,
+  // so only the eyes and the mouth float under the hair.
+  const glass = M({ color: 0xcfe8ff, transparent: true, opacity: 0.07, roughness: 0.1, metalness: 0.3, depthWrite: false });
+  face.material = glass;
+  face.castShadow = false;
+  neck.material = glass;
+  neck.castShadow = false;
+  const eyeWhite = M({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.35, roughness: 0.3 });
+  const pupil = M({ color: 0x14100c, roughness: 0.2 });
   for (const s of [-1, 1]) {
-    const e = mesh(new THREE.SphereGeometry(0.016, 14, 10), glowEye, head, s * 0.036, 0.014, 0.1);
-    e.scale.set(1.25, 0.45, 0.4);
-    e.rotation.z = s * -0.18;
-    e.castShadow = false;
+    const e = mesh(new THREE.SphereGeometry(0.015, 16, 12), eyeWhite, head, s * 0.036, 0.012, 0.094);
+    e.scale.set(1.1, 0.95, 0.8);
+    mesh(new THREE.SphereGeometry(0.0075, 12, 10), pupil, head, s * 0.036, 0.012, 0.106);
   }
-  const mouth = mesh(new THREE.BoxGeometry(0.03, 0.004, 0.004), glowEye, head, 0, -0.03, 0.103);
-  mouth.castShadow = false;
+  const mouthMat = M({ color: 0xffe0d0, emissive: 0xffc0a0, emissiveIntensity: 0.6, roughness: 0.4 });
+  const mouth = mesh(new THREE.TorusGeometry(0.02, 0.003, 8, 20, Math.PI * 0.7), mouthMat, head, 0, -0.03, 0.098);
+  mouth.rotation.z = Math.PI + Math.PI * 0.1;
+  mouth.scale.set(1, 0.65, 0.6);
 
   let swing = 0;
   return {
@@ -188,7 +170,6 @@ export function createHero(): Hero {
     },
     dispose() {
       geos.forEach((g) => g.dispose());
-      starTex.dispose();
       mats.forEach((m) => m.dispose());
     },
   };
