@@ -6,6 +6,7 @@ import { canPlay, getProgress, getRoom } from "@/lib/escape";
 import { buildView } from "./view";
 import EscapeRunner from "./EscapeRunner";
 import EscapeGame from "./EscapeGame";
+import EscapeGame3D from "./EscapeGame3D";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,8 @@ export default async function EscapePage({ params, searchParams }: { params: Pro
   const room = await getRoom(id);
   if (!room || !(await canPlay(room, sid))) notFound();
   const view = buildView(room, await getProgress(id, sid));
-  const classic = (await searchParams).view === "classic";
+  const mode = (await searchParams).view;
+  const classic = mode === "classic";
   return (
     <>
       <p><a href="/me">← Ο χώρος μου</a></p>
@@ -27,8 +29,13 @@ export default async function EscapePage({ params, searchParams }: { params: Pro
           <EscapeRunner roomId={id} initial={view} />
           <p className="muted"><a href={`/me/escape/${id}`}>🎮 Παίξε το ως παιχνίδι</a></p>
         </>
+      ) : mode !== "3d" ? (
+        <>
+          <EscapeGame roomId={id} title={room.title} initial={view} classicHref={`/me/escape/${id}?view=classic`} />
+          <p className="muted" style={{ fontSize: 12 }}><a href={`/me/escape/${id}`}>🧊 Παίξε σε 3D</a></p>
+        </>
       ) : (
-        <EscapeGame roomId={id} title={room.title} initial={view} classicHref={`/me/escape/${id}?view=classic`} />
+        <EscapeGame3D roomId={id} title={room.title} initial={view} classicHref={`/me/escape/${id}?view=classic`} flatHref={`/me/escape/${id}?view=2d`} />
       )}
     </>
   );

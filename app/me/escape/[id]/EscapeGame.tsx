@@ -5,13 +5,13 @@ import { answerEscape, startEscape } from "./actions";
 import type { EscapeView } from "./view";
 import { DOOR_X, FLOOR, H, OBJ_X, W, drawScene, objectFor, type SceneState } from "./scene";
 
-function fmt(ms: number): string {
+export function fmt(ms: number): string {
   const s = Math.max(0, Math.round(ms / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
 // ---------- tiny synthesized sounds (no audio files) ----------
-function useSound() {
+export function useSound() {
   const ctxRef = useRef<AudioContext | null>(null);
   const [muted, setMuted] = useState(false);
   useEffect(() => {
@@ -574,7 +574,7 @@ function nearOf(x: number): "object" | "door" | null {
   return null;
 }
 
-const parchment: React.CSSProperties = {
+export const parchment: React.CSSProperties = {
   background: "#f4ecd8",
   color: "#2b2117",
   border: "2px solid #b89b62",
@@ -582,7 +582,7 @@ const parchment: React.CSSProperties = {
   boxShadow: "0 8px 30px rgba(0,0,0,.5)",
 };
 
-function Overlay({ children, dark }: { children: React.ReactNode; dark?: boolean }) {
+export function Overlay({ children, dark }: { children: React.ReactNode; dark?: boolean }) {
   return (
     <div style={{ position: "absolute", inset: 0, zIndex: 4, display: "flex", alignItems: "center", justifyContent: "center", background: dark ? "rgba(0,0,0,.82)" : "rgba(0,0,0,.45)", padding: 10 }}>
       <div style={{ ...parchment, padding: 18, width: "min(560px, 100%)", maxHeight: "100%", overflowY: "auto", textAlign: dark ? "center" : undefined }}>{children}</div>
@@ -590,6 +590,6 @@ function Overlay({ children, dark }: { children: React.ReactNode; dark?: boolean
   );
 }
 
-const hudBtn: React.CSSProperties = { background: "rgba(0,0,0,.5)", color: "#f4ecd8", border: "1px solid rgba(244,236,216,.3)", borderRadius: 8, padding: "2px 8px", fontSize: 14 };
+export const hudBtn: React.CSSProperties = { background: "rgba(0,0,0,.5)", color: "#f4ecd8", border: "1px solid rgba(244,236,216,.3)", borderRadius: 8, padding: "2px 8px", fontSize: 14 };
 const padBtn: React.CSSProperties = { width: 52, height: 44, fontSize: 20, background: "rgba(20,16,30,.65)", color: "#f4ecd8", border: "1px solid rgba(244,236,216,.35)", borderRadius: 10, touchAction: "none" };
-const actBtn: React.CSSProperties = { background: "#c9a640", color: "#1b140c", border: "none", borderRadius: 10, padding: "10px 16px", fontWeight: 600, fontSize: 16 };
+export const actBtn: React.CSSProperties = { background: "#c9a640", color: "#1b140c", border: "none", borderRadius: 10, padding: "10px 16px", fontWeight: 600, fontSize: 16 };
