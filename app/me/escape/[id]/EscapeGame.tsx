@@ -316,6 +316,9 @@ export default function EscapeGame({ roomId, title, initial, classicHref }: { ro
       s.blink = Math.max(0, s.blink - dt);
       if (Math.random() < dt * 0.3) s.blink = 0.15;
 
+      // walking into the open doorway goes through it
+      if (playing && o && !m && s.fadeTo === 0 && s.x > DOOR_X - 25) tryDoor();
+
       const n = playing ? nearOf(s.x) : null;
       if (n !== lastNear) {
         lastNear = n;
@@ -399,8 +402,10 @@ export default function EscapeGame({ roomId, title, initial, classicHref }: { ro
   const cur = view.current;
   const shownStage = opened ? opened.next.stage : view.stage;
 
+  const overlayOpen = !!modal || view.status === "intro" || timeUp || (ending && view.status === "finished");
   return (
-    <div ref={wrapRef} style={{ position: "relative", background: "#000", borderRadius: 12, overflow: "hidden", userSelect: "none" }}>
+    <>
+    <div ref={wrapRef} style={{ position: "relative", background: "#000", borderRadius: 12, overflow: "hidden", userSelect: "none", minHeight: overlayOpen ? 460 : undefined }}>
       {/* HUD */}
       <div style={{ position: "absolute", top: 8, left: 10, right: 10, display: "flex", justifyContent: "space-between", alignItems: "center", zIndex: 3, color: "#f4ecd8", fontSize: 14, pointerEvents: "none" }}>
         <span style={{ letterSpacing: 2, fontSize: 16 }}>
@@ -426,7 +431,7 @@ export default function EscapeGame({ roomId, title, initial, classicHref }: { ro
 
       {/* Owl speech bubble */}
       {bubble && !modal && !timeUp && view.status === "playing" && !ending && (
-        <div style={{ position: "absolute", top: "14%", left: "21%", maxWidth: "52%", zIndex: 2, ...parchment, padding: "10px 12px", fontSize: 14 }}>
+        <div style={{ position: "absolute", top: "12%", left: "19%", maxWidth: "min(32%, 300px)", minWidth: 180, zIndex: 2, ...parchment, padding: "8px 10px", fontSize: 13 }}>
           {bubble.title && <b style={{ display: "block", marginBottom: 4 }}>🦉 {bubble.title}</b>}
           <span dangerouslySetInnerHTML={{ __html: bubble.html }} />
           <div style={{ textAlign: "right", marginTop: 6 }}>
@@ -523,7 +528,15 @@ export default function EscapeGame({ roomId, title, initial, classicHref }: { ro
         <Overlay>
           <p style={{ marginTop: 0, fontSize: 22, color: "#1f7a43" }}>🔓 Κλικ! Η πόρτα ξεκλείδωσε!</p>
           {opened.explanationHtml && <p style={{ fontSize: 14 }} dangerouslySetInnerHTML={{ __html: opened.explanationHtml }} />}
-          <button onClick={() => setModal(null)}>Πήγαινε στην πόρτα →</button>
+          <button
+            onClick={() => {
+              setModal(null);
+              sim.current.target = DOOR_X;
+              sim.current.openWhenThere = null;
+            }}
+          >
+            Πήγαινε στην πόρτα →
+          </button>
         </Overlay>
       )}
 
@@ -547,16 +560,17 @@ export default function EscapeGame({ roomId, title, initial, classicHref }: { ro
         </Overlay>
       )}
 
-      <p style={{ position: "absolute", bottom: -2, right: 10, margin: 0, fontSize: 11, zIndex: 1 }}>
-        <a href={classicHref} style={{ color: "rgba(244,236,216,.55)" }}>απλή προβολή</a>
-      </p>
     </div>
+    <p className="muted" style={{ textAlign: "right", fontSize: 12, marginTop: 6 }}>
+      ⌨️ βελάκια + E · 📱 πάτα στην οθόνη · <a href={classicHref}>απλή προβολή (χωρίς παιχνίδι)</a>
+    </p>
+    </>
   );
 }
 
 function nearOf(x: number): "object" | "door" | null {
   if (Math.abs(x - OBJ_X) < 110) return "object";
-  if (Math.abs(x - DOOR_X) < 90) return "door";
+  if (Math.abs(x - DOOR_X) < 130) return "door";
   return null;
 }
 

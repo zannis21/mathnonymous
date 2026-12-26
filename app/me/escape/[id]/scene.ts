@@ -4,7 +4,7 @@
 export const W = 960;
 export const H = 540;
 export const FLOOR = 410; // y of the floor line
-export const OBJ_X = 470; // puzzle object position
+export const OBJ_X = 520; // puzzle object position
 export const DOOR_X = 860; // door centre
 
 export type ObjectKind = "desk" | "chest" | "blackboard" | "safe" | "telescope" | "piano" | "scale" | "pedestal";
@@ -133,7 +133,7 @@ export function drawScene(ctx: CanvasRenderingContext2D, s: SceneState, dark: HT
   const d = dark.getContext("2d")!;
   d.globalCompositeOperation = "source-over";
   d.clearRect(0, 0, W, H);
-  d.fillStyle = "rgba(4,2,10,0.62)";
+  d.fillStyle = "rgba(4,2,10,0.5)";
   d.fillRect(0, 0, W, H);
   d.globalCompositeOperation = "destination-out";
   const flick = 1 + Math.sin(s.t * 11) * 0.03 + Math.sin(s.t * 7.3) * 0.03;
@@ -519,13 +519,13 @@ function drawObject(ctx: CanvasRenderingContext2D, kind: ObjectKind, x: number, 
     ctx.fillStyle = near ? "#ffd479" : "rgba(255,212,121,0.75)";
     ctx.font = "bold 30px Georgia, serif";
     ctx.textAlign = "center";
-    ctx.fillText("?", x, floor - 185 + Math.sin(t * 2.5) * 6);
+    ctx.fillText("?", x, floor - (kind === "blackboard" ? 190 : 150) + Math.sin(t * 2.5) * 6);
   } else {
     sparkle(ctx, x, floor - 70, t);
     ctx.fillStyle = "#7ddc9a";
     ctx.font = "bold 28px system-ui, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("✓", x, floor - 180);
+    ctx.fillText("✓", x, floor - (kind === "blackboard" ? 190 : 150));
   }
 }
 
