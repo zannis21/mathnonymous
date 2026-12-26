@@ -42,6 +42,7 @@ export default function EscapeGame3D({ roomId, title, initial, classicHref, flat
   const [loading, setLoading] = useState(true);
   const [mobile, setMobile] = useState(false);
   const [fs, setFs] = useState(false);
+  const [cam, setCam] = useState<"first" | "third">("third");
   const [pending, startTransition] = useTransition();
   const { muted, toggle, sfx: sfxNow } = useSound();
   const sfxRef = useRef(sfxNow);
@@ -89,6 +90,13 @@ export default function EscapeGame3D({ roomId, title, initial, classicHref, flat
   // ---------- world setup
   useEffect(() => {
     const coarse = window.matchMedia?.("(pointer: coarse)").matches ?? false;
+    let startView: "first" | "third" = "third";
+    try {
+      if (localStorage.getItem("mn-escape-view") === "first") startView = "first";
+    } catch {
+      /* ignore */
+    }
+    setCam(startView);
     setMobile(coarse);
     let disposed = false;
     import("./world3d")
@@ -103,7 +111,7 @@ export default function EscapeGame3D({ roomId, title, initial, classicHref, flat
               onStep: () => sfxRef.current.step(),
               onExitDoor: () => exitRef.current(),
             },
-            { mobile: coarse }
+            { mobile: coarse, view: startView }
           );
           worldRef.current = w;
           setLoading(false);
@@ -317,6 +325,24 @@ export default function EscapeGame3D({ roomId, title, initial, classicHref, flat
             {view.status === "playing" && left !== null && !ending && (
               <span style={{ background: left < 60_000 ? "#7a1f1f" : "rgba(0,0,0,.5)", padding: "2px 8px", borderRadius: 99, fontVariantNumeric: "tabular-nums" }}>⏱ {fmt(left)}</span>
             )}
+            <button
+              type="button"
+              title={cam === "third" ? "Δες με τα μάτια του ήρωα" : "Δες τον ήρωα"}
+              aria-label="Αλλαγή κάμερας"
+              style={hudBtn}
+              onClick={() => {
+                const v = cam === "third" ? "first" : "third";
+                setCam(v);
+                worldRef.current?.setView(v);
+                try {
+                  localStorage.setItem("mn-escape-view", v);
+                } catch {
+                  /* ignore */
+                }
+              }}
+            >
+              {cam === "third" ? "👁️" : "🧑‍🎓"}
+            </button>
             <button type="button" onClick={toggle} aria-label={muted ? "Ήχος ανοιχτός" : "Σίγαση"} style={hudBtn}>{muted ? "🔇" : "🔊"}</button>
             <button type="button" onClick={fullscreen} aria-label="Πλήρης οθόνη" style={hudBtn}>⛶</button>
           </span>
@@ -372,7 +398,7 @@ export default function EscapeGame3D({ roomId, title, initial, classicHref, flat
             <h2 style={{ marginTop: 0 }}>🔐 {title}</h2>
             {view.introHtml && <p dangerouslySetInnerHTML={{ __html: view.introHtml }} />}
             <p style={{ fontSize: 13, opacity: 0.85 }}>
-              {view.total} δωμάτια{view.timeLimit ? ` · ${view.timeLimit} λεπτά` : ""}. Σε κάθε δωμάτιο: ψάξε για τον πάπυρο με τον γρίφο 📜, λύσε τον για να ανοίξει η κασέλα, πάρε το κλειδί 🗝️ και άνοιξε την πόρτα.
+              Είσαι ένας νεαρός μαθηματικός του 1830 με ένα φανάρι. {view.total} δωμάτια{view.timeLimit ? ` · ${view.timeLimit} λεπτά` : ""}. Σε κάθε δωμάτιο: ψάξε για τον πάπυρο με τον γρίφο 📜, λύσε τον για να ανοίξει η κασέλα, πάρε το κλειδί 🗝️ και άνοιξε την πόρτα.
             </p>
             <p style={{ fontSize: 13, opacity: 0.85 }}>
               {mobile ? "📱 Σύρε το δάχτυλο για να κοιτάξεις γύρω, κουμπί κάτω αριστερά για περπάτημα, πάτα πάνω σε κάτι για να το ψάξεις." : "🖱️ Σύρε με το ποντίκι για να κοιτάξεις γύρω · W A S D ή βελάκια για περπάτημα · κλικ ή E για να ψάξεις κάτι."}

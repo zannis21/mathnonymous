@@ -1,6 +1,7 @@
 // First-person 3D escape room ("mysterious workshop") built with three.js.
 // Everything (textures included) is generated in code: no asset files.
 import * as THREE from "three";
+import { createHero } from "./hero3d";
 
 export type HotKind = "search" | "chest" | "key" | "door";
 export type Hot = { id: string; kind: HotKind; label: string };
@@ -19,6 +20,7 @@ export type World = {
   openDoor: () => void;
   setEnding: () => void;
   setPaused: (p: boolean) => void;
+  setView: (v: "first" | "third") => void;
   setMove: (x: number, y: number) => void;
   activateCenter: () => void;
   debug: () => { x: number; z: number; yaw: number };
@@ -431,7 +433,7 @@ function box(w: number, h: number, d: number, mat: THREE.Material, x = 0, y = 0,
 type Box2 = { x0: number; x1: number; z0: number; z1: number };
 
 // ---------------------------------------------------------------- world
-export function createWorld(canvas: HTMLCanvasElement, cb: WorldCallbacks, opts: { mobile: boolean }): World {
+export function createWorld(canvas: HTMLCanvasElement, cb: WorldCallbacks, opts: { mobile: boolean; view?: "first" | "third" }): World {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !opts.mobile, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, opts.mobile ? 1.5 : 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -962,9 +964,18 @@ export function createWorld(canvas: HTMLCanvasElement, cb: WorldCallbacks, opts:
   });
   for (const h of hots) h.box.setFromObject(h.root);
 
+  // ---------- hero (added after the pick list, so he never blocks clicks)
+  const hero = createHero();
+  scene.add(hero.group);
+  let viewMode: "first" | "third" = opts.view ?? "third";
+  const camPos = new THREE.Vector3(0, EYE, 2.6);
+  const lookAt = new THREE.Vector3();
+  let heroYaw = Math.PI;
+  let camInit = false;
+
   // ---------- state
   const st = {
-    x: 0, z: 2.6, yaw: 0, pitch: -0.05,
+    x: 0, z: 1.7, yaw: 0, pitch: -0.05,
     keys: new Set<string>(),
     joy: { x: 0, y: 0 },
     walk: null as null | { x: number; z: number; hot?: HotEntry },
@@ -1185,6 +1196,8 @@ export function createWorld(canvas: HTMLCanvasElement, cb: WorldCallbacks, opts:
         }
       }
     }
+    const walkingNow = !!(vx || vz);
+    if (walkingNow) heroYaw = angleTo(heroYaw, Math.atan2(vx, vz), Math.min(1, dt * 10));
     if (vx || vz) {
       const [nx, nz] = collide(st.x + vx * dt, st.z + vz * dt);
       const moved = Math.hypot(nx - st.x, nz - st.z);
@@ -1202,8 +1215,34 @@ export function createWorld(canvas: HTMLCanvasElement, cb: WorldCallbacks, opts:
       st.exited = true;
       cb.onExitDoor();
     }
-    camera.position.set(st.x, EYE + Math.sin(st.bob) * 0.025, st.z);
-    camera.rotation.set(st.pitch, st.yaw, 0);
+    hero.group.visible = viewMode === "third";
+    hero.group.position.set(st.x, 0, st.z);
+    hero.group.rotation.y = heroYaw;
+    hero.update(dt, walkingNow, st.bob * 1.6, st.t);
+    lantern.intensity = viewMode === "third" ? 0.25 : 0.75;
+    hero.lanternLight.visible = viewMode === "third";
+    if (viewMode === "first") {
+      camera.position.set(st.x, EYE + Math.sin(st.bob) * 0.025, st.z);
+      camera.rotation.set(st.pitch, st.yaw, 0);
+    } else {
+      // over-the-shoulder camera behind the hero, kept inside the room
+      const sy = Math.sin(st.yaw), cy = Math.cos(st.yaw);
+      const D = 2.5, side = 0.5;
+      let tx = st.x + sy * D + cy * side;
+      let tz = st.z + cy * D - sy * side;
+      const ty = 2.05 - st.pitch * 0.9;
+      const inCorr = st.z < Z0 + 0.2;
+      tx = Math.max(X0 + 0.2, Math.min(X1 - 0.2, tx));
+      tz = Math.max(inCorr ? Z0 - 2.2 : Z0 + 0.2, Math.min(Z1 - 0.2, tz));
+      const k = camInit ? Math.min(1, dt * 8) : 1;
+      camInit = true;
+      camPos.x += (tx - camPos.x) * k;
+      camPos.y += (ty - camPos.y) * k;
+      camPos.z += (tz - camPos.z) * k;
+      camera.position.copy(camPos);
+      lookAt.set(st.x - sy * 2.2 + cy * side * 0.5, 1.25 + st.pitch * 1.8, st.z - cy * 2.2 - sy * side * 0.5);
+      camera.lookAt(lookAt);
+    }
 
     // animations
     for (const sp of spots.values()) {
@@ -1298,10 +1337,12 @@ export function createWorld(canvas: HTMLCanvasElement, cb: WorldCallbacks, opts:
       st.exited = false;
       st.ending = false;
       st.x = 0;
-      st.z = 2.6;
+      st.z = 1.7;
       st.yaw = 0;
       st.pitch = -0.08;
       st.walk = null;
+      heroYaw = Math.PI;
+      camInit = false;
       wallMat.color.setHex(TINTS[stage % TINTS.length]);
       drawBoard(boardTexCanvas[1], stage, title);
       boardTex.needsUpdate = true;
@@ -1340,6 +1381,10 @@ export function createWorld(canvas: HTMLCanvasElement, cb: WorldCallbacks, opts:
         st.walk = null;
       }
     },
+    setView(v) {
+      viewMode = v;
+      camInit = false;
+    },
     setMove(x, y) {
       st.joy.x = x;
       st.joy.y = y;
@@ -1366,6 +1411,7 @@ export function createWorld(canvas: HTMLCanvasElement, cb: WorldCallbacks, opts:
         if (m.isMesh) m.geometry.dispose();
       });
       for (const d of disposables) d.dispose();
+      hero.dispose();
       renderer.dispose();
     },
   };
