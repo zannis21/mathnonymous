@@ -5,6 +5,7 @@ import { answerEscape, startEscape } from "./actions";
 import type { EscapeView } from "./view";
 import type { Hot, HoverInfo, World } from "./world3d";
 import EscapeGame, { Overlay, actBtn, fmt, hudBtn, parchment, useSound } from "./EscapeGame";
+import { createAudio, type Audio3D, type Sfx } from "./audio3d";
 
 const SPOT_IDS = ["book", "drawer", "painting", "barrel", "vase", "globe"];
 const EMPTY = ["Τίποτα εδώ… μόνο σκόνη.", "Άδειο. Ψάξε αλλού.", "Μόνο ιστοί αράχνης…", "Τίποτα. Κάπου αλλού κρύβεται ο γρίφος."];
@@ -44,9 +45,43 @@ export default function EscapeGame3D({ roomId, title, initial, classicHref, flat
   const [fs, setFs] = useState(false);
   const [cam, setCam] = useState<"first" | "third">("third");
   const [pending, startTransition] = useTransition();
-  const { muted, toggle, sfx: sfxNow } = useSound();
-  const sfxRef = useRef(sfxNow);
-  sfxRef.current = sfxNow;
+  const { muted, toggle } = useSound();
+  const [musicOn, setMusicOn] = useState(true);
+  const audioRef = useRef<Audio3D | null>(null);
+  const audioPrefs = useRef({ muted, musicOn });
+  audioPrefs.current = { muted, musicOn };
+  const ensureAudio = useCallback(() => {
+    if (!audioRef.current) {
+      try {
+        audioRef.current = createAudio();
+      } catch {
+        audioRef.current = null;
+      }
+      audioRef.current?.setMuted(audioPrefs.current.muted);
+      audioRef.current?.setMusic(audioPrefs.current.musicOn);
+    }
+    audioRef.current?.resume();
+  }, []);
+  const play = (s: Sfx) => audioRef.current?.play(s);
+  const playRef = useRef(play);
+  playRef.current = play;
+  useEffect(() => {
+    audioRef.current?.setMuted(muted);
+  }, [muted]);
+  useEffect(() => {
+    try {
+      if (localStorage.getItem("mn-escape-music") === "0") setMusicOn(false);
+    } catch {
+      /* ignore */
+    }
+    const first = () => ensureAudio();
+    window.addEventListener("keydown", first, { once: true });
+    return () => {
+      window.removeEventListener("keydown", first);
+      audioRef.current?.dispose();
+      audioRef.current = null;
+    };
+  }, [ensureAudio]);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
@@ -108,7 +143,7 @@ export default function EscapeGame3D({ roomId, title, initial, classicHref, flat
             {
               onHover: (h) => setHover(h),
               onActivate: (h) => handleRef.current(h),
-              onStep: () => sfxRef.current.step(),
+              onStep: () => playRef.current("step"),
               onExitDoor: () => exitRef.current(),
             },
             { mobile: coarse, view: startView }
@@ -152,40 +187,43 @@ export default function EscapeGame3D({ roomId, title, initial, classicHref, flat
       if (se.includes(h.id)) return say("Το έψαξες ήδη.");
       setSearched([...se, h.id]);
       w?.openSpot(h.id);
-      sfxRef.current.click();
+      play(h.id as Sfx);
       if (h.id === hiddenFor(v.stage) && !sc && !o) {
         setTimeout(() => {
-          sfxRef.current.open();
+          playRef.current("found");
           setScroll(true);
           setFoundNow(true);
           setBubble(null);
           setModal("puzzle");
         }, 650);
       } else {
-        setTimeout(() => say(EMPTY[se.length % EMPTY.length]), 500);
+        setTimeout(() => {
+          playRef.current("empty");
+          say(EMPTY[se.length % EMPTY.length]);
+        }, 500);
       }
     } else if (h.kind === "chest") {
       if (o) return say(kt ? "Η κασέλα είναι άδεια." : "Πάρε το χρυσό κλειδί από την κασέλα! 🗝️");
       if (!sc) {
-        sfxRef.current.wrong();
+        play("wrong");
         return say("Η κασέλα έχει κλειδαριά με γρίφο. Ψάξε στο δωμάτιο για τον πάπυρο 📜.", 3200);
       }
-      sfxRef.current.click();
+      play("click");
       setFoundNow(false);
       setModal("puzzle");
     } else if (h.kind === "key") {
       if (!o || kt) return;
       setKeyTaken(true);
       w?.takeKey();
-      sfxRef.current.open();
+      play("key");
       say("🗝️ Πήρες το κλειδί! Τώρα άνοιξε την πόρτα.", 3000);
     } else if (h.kind === "door") {
       if (kt && o) {
-        sfxRef.current.door();
+        play("door");
         setBubble(null);
         w?.openDoor();
       } else {
-        sfxRef.current.wrong();
+        play("wrong");
         say(o ? "Η πόρτα θέλει το κλειδί από την κασέλα." : "Κλειδωμένη. Άνοιξε πρώτα την κασέλα με τον γρίφο.", 3000);
       }
     }
@@ -204,7 +242,7 @@ export default function EscapeGame3D({ roomId, title, initial, classicHref, flat
         setView(next);
         setEnding(true);
         worldRef.current?.setEnding();
-        sfxRef.current.win();
+        playRef.current("win");
         setBlack(false);
       } else {
         resetInputs(next);
@@ -219,13 +257,18 @@ export default function EscapeGame3D({ roomId, title, initial, classicHref, flat
   // pause the world while a card is open
   const left = view.deadline ? view.deadline - now : null;
   const timeUp = !ending && !opened && (view.status === "timeup" || (view.status === "playing" && left !== null && left <= 0));
+  const tense = view.status === "playing" && left !== null && left < 60_000 && !ending;
+  useEffect(() => {
+    audioRef.current?.setTension(tense);
+  }, [tense]);
   const paused = !!modal || view.status === "intro" || timeUp || ending || loading;
   useEffect(() => {
     worldRef.current?.setPaused(paused);
   }, [paused]);
 
   const start = () => {
-    sfxRef.current.click();
+    ensureAudio();
+    play("click");
     startTransition(async () => {
       const v = await startEscape(roomId);
       setEnding(false);
@@ -255,13 +298,13 @@ export default function EscapeGame3D({ roomId, title, initial, classicHref, flat
     startTransition(async () => {
       const r = await answerEscape(roomId, view.stage, answer);
       if (r.correct) {
-        sfxRef.current.open();
+        play("unlock");
         setOpened({ explanationHtml: r.explanationHtml, next: r.view });
         worldRef.current?.setSolved(true);
         setModal("solved");
         setMessage(null);
       } else if (r.message) {
-        sfxRef.current.wrong();
+        play("wrong");
         setMessage(r.message.replace("Η πόρτα μένει κλειστή", "Η κασέλα μένει κλειστή"));
         setView(r.view);
       } else {
@@ -293,6 +336,7 @@ export default function EscapeGame3D({ roomId, title, initial, classicHref, flat
     <>
       <div
         ref={wrapRef}
+        onPointerDown={ensureAudio}
         style={{
           position: "relative",
           background: "#000",
@@ -342,6 +386,24 @@ export default function EscapeGame3D({ roomId, title, initial, classicHref, flat
               }}
             >
               {cam === "third" ? "👁️" : "🧑‍🎓"}
+            </button>
+            <button
+              type="button"
+              title={musicOn ? "Χωρίς μουσική" : "Με μουσική"}
+              aria-label="Μουσική"
+              style={{ ...hudBtn, opacity: musicOn ? 1 : 0.5 }}
+              onClick={() => {
+                const v = !musicOn;
+                setMusicOn(v);
+                audioRef.current?.setMusic(v);
+                try {
+                  localStorage.setItem("mn-escape-music", v ? "1" : "0");
+                } catch {
+                  /* ignore */
+                }
+              }}
+            >
+              🎵
             </button>
             <button type="button" onClick={toggle} aria-label={muted ? "Ήχος ανοιχτός" : "Σίγαση"} style={hudBtn}>{muted ? "🔇" : "🔊"}</button>
             <button type="button" onClick={fullscreen} aria-label="Πλήρης οθόνη" style={hudBtn}>⛶</button>
