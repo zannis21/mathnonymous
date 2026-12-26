@@ -6,7 +6,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { BUCKET, db, ensureBucket } from "@/lib/supabase";
-import { hashKey, newKey } from "@/lib/keys";
+import { hashKey, permanentKey, keyGeneration, nextGeneration } from "@/lib/keys";
 import { ADMIN_COOKIE, ADMIN_DAYS, cookieOptions, isAdmin, makeToken } from "@/lib/session";
 import type { ActionState } from "@/lib/labels";
 import { POLICY_VERSION } from "@/lib/consent";
@@ -55,9 +55,10 @@ export async function createStudent(_prev: ActionState, form: FormData): Promise
   const courseIds = form.getAll("courses").map(String);
   if (!alias) return { error: "Δώσε ψευδώνυμο." };
 
-  const key = newKey();
   const s = db();
-  const { data, error } = await s.from("students").insert({ alias, access_key_hash: hashKey(key) }).select("id").single();
+  const id = crypto.randomUUID();
+  const key = permanentKey(id, 0);
+  const { data, error } = await s.from("students").insert({ id, alias, access_key_hash: hashKey(key) }).select("id").single();
   if (error) return { error: error.code === "23505" ? "Υπάρχει ήδη μαθητής με αυτό το ψευδώνυμο." : error.message };
 
   if (courseIds.length) {
@@ -68,11 +69,26 @@ export async function createStudent(_prev: ActionState, form: FormData): Promise
   return keyPayload(alias, key);
 }
 
+/** Shows the student's permanent key + QR (does not change anything). */
+export async function showKey(_prev: ActionState, form: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const id = String(form.get("id"));
+  const { data, error } = await db().from("students").select("alias, access_key_hash").eq("id", id).single();
+  if (error) return { error: error.message };
+  const gen = keyGeneration(id, data.access_key_hash);
+  if (gen === null) return { error: "LEGACY" };
+  return keyPayload(data.alias, permanentKey(id, gen));
+}
+
+/** Replaces the key (lost key, or one-time switch from an old random key to a permanent one). */
 export async function regenerateKey(_prev: ActionState, form: FormData): Promise<ActionState> {
   await requireAdmin();
   const id = String(form.get("id"));
-  const key = newKey();
-  const { data, error } = await db().from("students").update({ access_key_hash: hashKey(key) }).eq("id", id).select("alias").single();
+  const s = db();
+  const { data: cur, error: e1 } = await s.from("students").select("access_key_hash").eq("id", id).single();
+  if (e1) return { error: e1.message };
+  const key = permanentKey(id, nextGeneration(keyGeneration(id, cur.access_key_hash)));
+  const { data, error } = await s.from("students").update({ access_key_hash: hashKey(key) }).eq("id", id).select("alias").single();
   if (error) return { error: error.message };
   return keyPayload(data.alias, key);
 }
