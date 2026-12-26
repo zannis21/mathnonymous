@@ -1,4 +1,4 @@
-// A stylized young mathematician of the 1830s (inspired by Évariste Galois):
+// A stylized young mathematician of the 1830s (inspired by Évariste Galois), wearing a Mathnonymous mask:
 // dark wavy hair, sideburns, navy frock coat, waistcoat, high white collar and
 // black cravat, carrying a lantern. Built from simple shapes; origin at the feet.
 import * as THREE from "three";
@@ -132,12 +132,57 @@ export function createHero(): Hero {
   for (const s of [-1, 1]) {
     mesh(new THREE.SphereGeometry(0.016, 10, 8), white, head, s * 0.037, 0.008, 0.094);
     mesh(new THREE.SphereGeometry(0.011, 10, 8), eye, head, s * 0.037, 0.008, 0.106);
-    const br = mesh(new THREE.BoxGeometry(0.042, 0.009, 0.012), hair, head, s * 0.038, 0.036, 0.1);
-    br.rotation.z = s * -0.12;
   }
-  const nose = mesh(new THREE.ConeGeometry(0.014, 0.04, 8), skin, head, 0, -0.012, 0.11);
-  nose.rotation.x = Math.PI / 2 + 0.3;
-  mesh(new THREE.BoxGeometry(0.035, 0.007, 0.008), lip, head, 0, -0.05, 0.1);
+  void lip;
+
+  // Mathnonymous mask: white porcelain, gold rim, a gold π on the forehead and
+  // eye holes the hero looks through (an original design).
+  const mc = document.createElement("canvas");
+  mc.width = 256;
+  mc.height = 256;
+  const g = mc.getContext("2d")!;
+  const gr = g.createRadialGradient(128, 110, 20, 128, 128, 170);
+  gr.addColorStop(0, "#fbf8f1");
+  gr.addColorStop(1, "#d9d2c3");
+  g.fillStyle = gr;
+  g.fillRect(0, 0, 256, 256);
+  g.strokeStyle = "#c9a240";
+  g.lineWidth = 7;
+  g.strokeRect(3, 3, 250, 250);
+  g.fillStyle = "#c9a240";
+  g.font = "bold 46px Georgia, serif";
+  g.textAlign = "center";
+  g.fillText("π", 128, 78);
+  g.lineWidth = 2.5;
+  for (const sx of [77, 179]) {
+    g.beginPath();
+    g.ellipse(sx, 129, 22, 13, 0, 0, Math.PI * 2);
+    g.stroke();
+    for (let k = 0; k < 4; k++) {
+      g.beginPath();
+      g.arc(sx + (sx < 128 ? -6 : 6) * k * 0.4, 158 + k * 13, 2.6 - k * 0.4, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+  g.beginPath();
+  g.moveTo(128, 100);
+  g.lineTo(128, 175);
+  g.stroke();
+  g.globalCompositeOperation = "destination-out";
+  for (const sx of [77, 179]) {
+    g.beginPath();
+    g.ellipse(sx, 129, 17, 9, 0, 0, Math.PI * 2);
+    g.fill();
+  }
+  const maskTex = new THREE.CanvasTexture(mc);
+  maskTex.colorSpace = THREE.SRGBColorSpace;
+  const maskMat = M({ map: maskTex, roughness: 0.25, metalness: 0.05, alphaTest: 0.5, side: THREE.DoubleSide });
+  const mask = mesh(new THREE.SphereGeometry(0.118, 32, 24, Math.PI / 2 - 0.9, 1.8, 0.5, 2.0), maskMat, head, 0, 0, 0.002);
+  mask.scale.set(0.9, 1.1, 0.98);
+  // the mask ribbon
+  const ribbon = mesh(new THREE.TorusGeometry(0.108, 0.006, 6, 30), black, head, 0, 0.0, -0.005);
+  ribbon.rotation.x = Math.PI / 2;
+  ribbon.scale.set(0.92, 1, 1);
 
   let swing = 0;
   return {
@@ -157,6 +202,7 @@ export function createHero(): Hero {
     },
     dispose() {
       geos.forEach((g) => g.dispose());
+      maskTex.dispose();
       mats.forEach((m) => m.dispose());
     },
   };
