@@ -38,7 +38,7 @@ export default async function EscapeRoomsPage() {
             <label htmlFor="template">Ξεκίνα από</label>
             <select id="template" name="template" defaultValue="">
               <option value="">Κενό</option>
-              {ESCAPE_TEMPLATES.map((t) => <option key={t.key} value={t.key}>Έτοιμο: {t.title}</option>)}
+              {ESCAPE_TEMPLATES.map((t) => <option key={t.key} value={t.key}>Παράδειγμα: {t.title} (Γ΄ Γυμνασίου)</option>)}
             </select>
           </div>
         </div>
@@ -61,7 +61,7 @@ export default async function EscapeRoomsPage() {
             ))}
           </ul>
         ) : (
-          <p className="muted" style={{ margin: 0 }}>Δεν υπάρχουν escape rooms ακόμα. Δοκίμασε το έτοιμο για τη Γ΄ Γυμνασίου.</p>
+          <p className="muted" style={{ margin: 0 }}>Δεν υπάρχουν escape rooms ακόμα. Δοκίμασε το έτοιμο παράδειγμα «Galois Room» (Γ΄ Γυμνασίου).</p>
         )}
       </div>
     </>
