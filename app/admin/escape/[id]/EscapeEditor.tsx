@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useTransition } from "react";
 import { updateRoom, type SaveState } from "../actions";
 
 type Props = {
@@ -26,9 +26,19 @@ Q: ο γρίφος, με μαθηματικά $...$
 E: εξήγηση (προαιρετικά, φαίνεται όταν ανοίξει η πόρτα)`;
 
 export default function EscapeEditor(p: Props) {
-  const [state, action, pending] = useActionState<SaveState, FormData>(updateRoom, undefined);
+  const [state, action, saving] = useActionState<SaveState, FormData>(updateRoom, undefined);
+  const [submitting, startTransition] = useTransition();
+  const pending = saving || submitting;
   return (
-    <form action={action} className="card">
+    // Submitted by hand so the form keeps what the teacher typed (no automatic reset after saving or on errors).
+    <form
+      className="card"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const fd = new FormData(e.currentTarget);
+        startTransition(() => action(fd));
+      }}
+    >
       <input type="hidden" name="id" value={p.id} />
       <label htmlFor="title">Τίτλος</label>
       <input id="title" name="title" type="text" defaultValue={p.title} />
@@ -46,7 +56,7 @@ export default function EscapeEditor(p: Props) {
         </div>
       </div>
       <label htmlFor="source">Δωμάτια και γρίφοι</label>
-      <textarea id="source" name="source" rows={22} defaultValue={p.source} style={{ fontFamily: "ui-monospace, monospace", fontSize: 14 }} />
+      <textarea id="source" name="source" rows={22} defaultValue={p.source} style={{ width: "100%", boxSizing: "border-box", fontFamily: "ui-monospace, monospace", fontSize: 14 }} />
       <details>
         <summary className="muted">Πώς γράφω τους γρίφους</summary>
         <pre className="muted" style={{ whiteSpace: "pre-wrap" }}>{HELP}</pre>

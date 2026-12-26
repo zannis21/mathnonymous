@@ -84,10 +84,11 @@ export default function EscapeRunner({ roomId, initial }: { roomId: string; init
     setOpened(null);
   }
 
+  const dv = opened ? opened.next : view; // doors reflect the room just opened
   const doors = (
     <div className="row" style={{ justifyContent: "space-between", margin: "8px 0" }}>
-      <span style={{ fontSize: 22, letterSpacing: 2 }} aria-label={`Δωμάτιο ${Math.min(view.stage + 1, view.total)} από ${view.total}`}>
-        {Array.from({ length: view.total }, (_, i) => (i < view.stage ? "🔓" : i === view.stage ? "🚪" : "🔒")).join(" ")}
+      <span style={{ fontSize: 22, letterSpacing: 2 }} aria-label={`Δωμάτιο ${Math.min(dv.stage + 1, dv.total)} από ${dv.total}`}>
+        {Array.from({ length: dv.total }, (_, i) => (i < dv.stage ? "🔓" : i === dv.stage ? "🚪" : "🔒")).join(" ")}
       </span>
       {view.status === "playing" && left !== null && (
         <span className="tag" style={{ fontSize: 16, ...(left < 60_000 ? { background: "#fdecec", color: "var(--danger)" } : {}) }}>
