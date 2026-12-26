@@ -1,4 +1,4 @@
-// A stylized young mathematician of the 1830s (inspired by Évariste Galois), wearing a Mathnonymous mask:
+// A stylized young mathematician of the 1830s (inspired by Évariste Galois), faceless (a dark void with glowing eyes and mouth):
 // dark wavy hair, sideburns, navy frock coat, waistcoat, high white collar and
 // black cravat, carrying a lantern. Built from simple shapes; origin at the feet.
 import * as THREE from "three";
@@ -88,7 +88,7 @@ export function createHero(): Hero {
     body.add(sh);
     mesh(new THREE.CapsuleGeometry(0.055, 0.46, 6, 12), coat, sh, 0, -0.28, 0);
     mesh(new THREE.CylinderGeometry(0.058, 0.058, 0.04, 12), white, sh, 0, -0.53, 0);
-    mesh(new THREE.SphereGeometry(0.045, 12, 10), skin, sh, 0, -0.59, 0);
+    mesh(new THREE.SphereGeometry(0.045, 12, 10), white, sh, 0, -0.59, 0);
     arms.push(sh);
   }
 
@@ -109,7 +109,7 @@ export function createHero(): Hero {
   const head = new THREE.Group();
   head.position.set(0, 1.69, 0.01);
   body.add(head);
-  mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.08, 12), skin, head, 0, -0.1, 0);
+  const neck = mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.08, 12), skin, head, 0, -0.1, 0);
   const face = mesh(new THREE.SphereGeometry(0.11, 24, 18), skin, head, 0, 0, 0);
   face.scale.set(0.9, 1.1, 0.98);
   // hair: a full dark mop with curls, swept back, plus sideburns
@@ -129,77 +129,46 @@ export function createHero(): Hero {
     sb.rotation.z = s * 0.08;
   }
   // face details
-  for (const s of [-1, 1]) {
-    mesh(new THREE.SphereGeometry(0.016, 10, 8), white, head, s * 0.037, 0.008, 0.094);
-    mesh(new THREE.SphereGeometry(0.011, 10, 8), eye, head, s * 0.037, 0.008, 0.106);
-  }
+  void eye;
   void lip;
 
-  // Mathnonymous mask, "night" design (original): matte black with glowing
-  // geometry — a circle with an inscribed triangle, an ∞ on the forehead and
-  // glowing eye rims. The glow lives in a separate emissive map.
-  const mk = (glowOnly: boolean) => {
-    const c = document.createElement("canvas");
-    c.width = 256;
-    c.height = 256;
-    const g = c.getContext("2d")!;
-    g.fillStyle = glowOnly ? "#000" : "#121218";
+  // Faceless: a deep night-sky void (stars, a faint nebula) instead of a face,
+  // with small glowing golden eyes and a thin glowing mouth line.
+  const sc = document.createElement("canvas");
+  sc.width = 256;
+  sc.height = 256;
+  {
+    const g = sc.getContext("2d")!;
+    const gr = g.createRadialGradient(128, 128, 10, 128, 128, 180);
+    gr.addColorStop(0, "#141a3a");
+    gr.addColorStop(1, "#04050d");
+    g.fillStyle = gr;
     g.fillRect(0, 0, 256, 256);
-    if (!glowOnly) {
-      for (let i = 0; i < 2500; i++) {
-        g.fillStyle = `rgba(255,255,255,${Math.random() * 0.03})`;
-        g.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
-      }
+    const neb = g.createRadialGradient(90, 170, 5, 90, 170, 90);
+    neb.addColorStop(0, "rgba(90,70,160,.35)");
+    neb.addColorStop(1, "rgba(90,70,160,0)");
+    g.fillStyle = neb;
+    g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 160; i++) {
+      g.fillStyle = `rgba(255,255,255,${0.35 + Math.random() * 0.65})`;
+      const r = Math.random() < 0.9 ? 1 : 2;
+      g.fillRect(Math.random() * 256, Math.random() * 256, r, r);
     }
-    const line = glowOnly ? "#6fe7ff" : "#cfefff";
-    g.strokeStyle = line;
-    g.fillStyle = line;
-    g.lineWidth = 2;
-    g.beginPath();
-    g.arc(128, 132, 70, 0, Math.PI * 2);
-    g.stroke();
-    g.beginPath();
-    for (let i = 0; i <= 3; i++) {
-      const a = -Math.PI / 2 + (i * 2 * Math.PI) / 3;
-      const x = 128 + Math.cos(a) * 70, y = 132 + Math.sin(a) * 70;
-      if (i === 0) g.moveTo(x, y);
-      else g.lineTo(x, y);
-    }
-    g.stroke();
-    g.font = "bold 34px Georgia, serif";
-    g.textAlign = "center";
-    g.fillText("∞", 128, 236);
-    g.lineWidth = 3;
-    for (const sx of [77, 179]) {
-      g.beginPath();
-      g.moveTo(sx - 25, 129);
-      g.quadraticCurveTo(sx, 110, sx + 25, 129);
-      g.quadraticCurveTo(sx, 146, sx - 25, 129);
-      g.stroke();
-    }
-    g.lineWidth = 6;
-    g.strokeRect(3, 3, 250, 250);
-    if (!glowOnly) {
-      g.globalCompositeOperation = "destination-out";
-      for (const sx of [77, 179]) {
-        g.beginPath();
-        g.ellipse(sx, 129, 17, 9, 0, 0, Math.PI * 2);
-        g.fill();
-      }
-    }
-    const t = new THREE.CanvasTexture(c);
-    t.colorSpace = THREE.SRGBColorSpace;
-    return t;
-  };
-  const maskTex = mk(false);
-  const glowTex = mk(true);
-  const maskMat = M({ map: maskTex, emissiveMap: glowTex, emissive: 0xffffff, emissiveIntensity: 0.9, roughness: 0.55, metalness: 0.2, alphaTest: 0.5, side: THREE.DoubleSide });
-  const mask = mesh(new THREE.SphereGeometry(0.118, 32, 24, Math.PI / 2 - 0.9, 1.8, 0.5, 2.0), maskMat, head, 0, 0, 0.002);
-  mask.scale.set(0.9, 1.1, 0.98);
-  // the mask ribbon
-  const ribbon = mesh(new THREE.TorusGeometry(0.108, 0.006, 6, 30), black, head, 0, 0.0, -0.005);
-  ribbon.rotation.x = Math.PI / 2;
-  ribbon.scale.set(0.92, 1, 1);
+  }
+  const starTex = new THREE.CanvasTexture(sc);
+  starTex.colorSpace = THREE.SRGBColorSpace;
+  const void_ = M({ color: 0xffffff, map: starTex, emissive: 0xffffff, emissiveMap: starTex, emissiveIntensity: 0.6, roughness: 1 });
+  face.material = void_;
+  neck.material = M({ color: 0x05060c, roughness: 1 });
+  const glowEye = M({ color: 0xffe9a8, emissive: 0xffc44a, emissiveIntensity: 2.6 });
+  for (const s of [-1, 1]) {
+    const e = mesh(new THREE.SphereGeometry(0.016, 14, 10), glowEye, head, s * 0.036, 0.014, 0.1);
+    e.scale.set(1.25, 0.45, 0.4);
+    e.rotation.z = s * -0.18;
+    e.castShadow = false;
+  }
+  const mouth = mesh(new THREE.BoxGeometry(0.03, 0.004, 0.004), glowEye, head, 0, -0.03, 0.103);
+  mouth.castShadow = false;
 
   let swing = 0;
   return {
@@ -219,8 +188,7 @@ export function createHero(): Hero {
     },
     dispose() {
       geos.forEach((g) => g.dispose());
-      maskTex.dispose();
-      glowTex.dispose();
+      starTex.dispose();
       mats.forEach((m) => m.dispose());
     },
   };
