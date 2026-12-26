@@ -135,48 +135,65 @@ export function createHero(): Hero {
   }
   void lip;
 
-  // Mathnonymous mask: white porcelain, gold rim, a gold π on the forehead and
-  // eye holes the hero looks through (an original design).
-  const mc = document.createElement("canvas");
-  mc.width = 256;
-  mc.height = 256;
-  const g = mc.getContext("2d")!;
-  const gr = g.createRadialGradient(128, 110, 20, 128, 128, 170);
-  gr.addColorStop(0, "#fbf8f1");
-  gr.addColorStop(1, "#d9d2c3");
-  g.fillStyle = gr;
-  g.fillRect(0, 0, 256, 256);
-  g.strokeStyle = "#c9a240";
-  g.lineWidth = 7;
-  g.strokeRect(3, 3, 250, 250);
-  g.fillStyle = "#c9a240";
-  g.font = "bold 46px Georgia, serif";
-  g.textAlign = "center";
-  g.fillText("π", 128, 78);
-  g.lineWidth = 2.5;
-  for (const sx of [77, 179]) {
-    g.beginPath();
-    g.ellipse(sx, 129, 22, 13, 0, 0, Math.PI * 2);
-    g.stroke();
-    for (let k = 0; k < 4; k++) {
-      g.beginPath();
-      g.arc(sx + (sx < 128 ? -6 : 6) * k * 0.4, 158 + k * 13, 2.6 - k * 0.4, 0, Math.PI * 2);
-      g.fill();
+  // Mathnonymous mask, "night" design (original): matte black with glowing
+  // geometry — a circle with an inscribed triangle, an ∞ on the forehead and
+  // glowing eye rims. The glow lives in a separate emissive map.
+  const mk = (glowOnly: boolean) => {
+    const c = document.createElement("canvas");
+    c.width = 256;
+    c.height = 256;
+    const g = c.getContext("2d")!;
+    g.fillStyle = glowOnly ? "#000" : "#121218";
+    g.fillRect(0, 0, 256, 256);
+    if (!glowOnly) {
+      for (let i = 0; i < 2500; i++) {
+        g.fillStyle = `rgba(255,255,255,${Math.random() * 0.03})`;
+        g.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+      }
     }
-  }
-  g.beginPath();
-  g.moveTo(128, 100);
-  g.lineTo(128, 175);
-  g.stroke();
-  g.globalCompositeOperation = "destination-out";
-  for (const sx of [77, 179]) {
+    const line = glowOnly ? "#6fe7ff" : "#cfefff";
+    g.strokeStyle = line;
+    g.fillStyle = line;
+    g.lineWidth = 2;
     g.beginPath();
-    g.ellipse(sx, 129, 17, 9, 0, 0, Math.PI * 2);
-    g.fill();
-  }
-  const maskTex = new THREE.CanvasTexture(mc);
-  maskTex.colorSpace = THREE.SRGBColorSpace;
-  const maskMat = M({ map: maskTex, roughness: 0.25, metalness: 0.05, alphaTest: 0.5, side: THREE.DoubleSide });
+    g.arc(128, 132, 70, 0, Math.PI * 2);
+    g.stroke();
+    g.beginPath();
+    for (let i = 0; i <= 3; i++) {
+      const a = -Math.PI / 2 + (i * 2 * Math.PI) / 3;
+      const x = 128 + Math.cos(a) * 70, y = 132 + Math.sin(a) * 70;
+      if (i === 0) g.moveTo(x, y);
+      else g.lineTo(x, y);
+    }
+    g.stroke();
+    g.font = "bold 34px Georgia, serif";
+    g.textAlign = "center";
+    g.fillText("∞", 128, 236);
+    g.lineWidth = 3;
+    for (const sx of [77, 179]) {
+      g.beginPath();
+      g.moveTo(sx - 25, 129);
+      g.quadraticCurveTo(sx, 110, sx + 25, 129);
+      g.quadraticCurveTo(sx, 146, sx - 25, 129);
+      g.stroke();
+    }
+    g.lineWidth = 6;
+    g.strokeRect(3, 3, 250, 250);
+    if (!glowOnly) {
+      g.globalCompositeOperation = "destination-out";
+      for (const sx of [77, 179]) {
+        g.beginPath();
+        g.ellipse(sx, 129, 17, 9, 0, 0, Math.PI * 2);
+        g.fill();
+      }
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  };
+  const maskTex = mk(false);
+  const glowTex = mk(true);
+  const maskMat = M({ map: maskTex, emissiveMap: glowTex, emissive: 0xffffff, emissiveIntensity: 0.9, roughness: 0.55, metalness: 0.2, alphaTest: 0.5, side: THREE.DoubleSide });
   const mask = mesh(new THREE.SphereGeometry(0.118, 32, 24, Math.PI / 2 - 0.9, 1.8, 0.5, 2.0), maskMat, head, 0, 0, 0.002);
   mask.scale.set(0.9, 1.1, 0.98);
   // the mask ribbon
@@ -203,6 +220,7 @@ export function createHero(): Hero {
     dispose() {
       geos.forEach((g) => g.dispose());
       maskTex.dispose();
+      glowTex.dispose();
       mats.forEach((m) => m.dispose());
     },
   };
