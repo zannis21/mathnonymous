@@ -138,6 +138,7 @@ export async function createMaterial(input: {
   await requireAdmin();
   if (!input.title.trim()) return { error: "Δώσε τίτλο." };
   if (input.library && !input.courseId) return { error: "Για τη βιβλιοθήκη διάλεξε μάθημα." };
+  if (!input.library && !input.studentIds.length) return { error: "Τσέκαρε «Στη βιβλιοθήκη» ή τουλάχιστον έναν μαθητή, αλλιώς δεν θα το βλέπει κανείς." };
   const s = db();
   const { data, error } = await s
     .from("materials")
@@ -161,6 +162,29 @@ export async function createMaterial(input: {
   }
   revalidatePath("/admin");
   return { ok: true };
+}
+
+// Change who can see an already uploaded file: library on/off and the list of students.
+export async function updateMaterialAccess(form: FormData) {
+  await requireAdmin();
+  const id = String(form.get("id"));
+  const library = form.get("library") === "on";
+  const wanted = new Set(form.getAll("students").map(String));
+  const s = db();
+  const { data: m } = await s.from("materials").select("course_id").eq("id", id).maybeSingle();
+  if (!m) return;
+  await s.from("materials").update({ is_library: library && !!m.course_id }).eq("id", id);
+  const { data: cur } = await s.from("student_materials").select("student_id").eq("material_id", id);
+  const have = new Set((cur ?? []).map((r: { student_id: string }) => r.student_id));
+  const remove = [...have].filter((x) => !wanted.has(x));
+  const add = [...wanted].filter((x) => !have.has(x));
+  if (remove.length) await s.from("student_materials").delete().eq("material_id", id).in("student_id", remove);
+  if (add.length) {
+    const today = new Date().toISOString().slice(0, 10);
+    await s.from("student_materials").insert(add.map((sid) => ({ student_id: sid, material_id: id, lesson_date: today })));
+  }
+  revalidatePath("/admin");
+  revalidatePath("/me");
 }
 
 export async function deleteMaterial(form: FormData) {

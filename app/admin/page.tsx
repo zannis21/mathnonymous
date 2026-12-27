@@ -8,7 +8,7 @@ import UploadForm from "./UploadForm";
 import NewAssignmentForm from "./NewAssignmentForm";
 import ConfirmButton from "./ConfirmButton";
 import { fmtDateTime } from "@/lib/time";
-import { adminLogout, deleteMaterial, deleteStudent, markPaperConsent, setActive, setNeedsParent, updateEnrollments } from "./actions";
+import { adminLogout, deleteMaterial, updateMaterialAccess, deleteStudent, markPaperConsent, setActive, setNeedsParent, updateEnrollments } from "./actions";
 import ParentLink from "./ParentLink";
 import { POLICY_VERSION } from "@/lib/consent";
 
@@ -78,6 +78,14 @@ export default async function AdminPage() {
     consentsBy.set(c.student_id, [...(consentsBy.get(c.student_id) ?? []), c]);
   }
   const consentReady = consentCols !== null && consentRows !== null;
+  const matIds = (materials ?? []).map((m) => m.id);
+  const { data: smRaw } = matIds.length
+    ? await s.from("student_materials").select("material_id, student_id").in("material_id", matIds)
+    : { data: [] as { material_id: string; student_id: string }[] };
+  const assignedTo = new Map<string, string[]>();
+  for (const r of (smRaw ?? []) as { material_id: string; student_id: string }[]) {
+    assignedTo.set(r.material_id, [...(assignedTo.get(r.material_id) ?? []), r.student_id]);
+  }
 
   const courses = (coursesRaw ?? []) as Course[];
   const students = (studentsRaw ?? []) as StudentRow[];
@@ -238,7 +246,40 @@ export default async function AdminPage() {
             <tbody>
               {materials.map((m) => (
                 <tr key={m.id}>
-                  <td><a href={`/me/file/${m.id}`} target="_blank">{m.title}</a></td>
+                  <td>
+                    <a href={`/me/file/${m.id}`} target="_blank">{m.title}</a>
+                    {(() => {
+                      const ids = assignedTo.get(m.id) ?? [];
+                      const names = ids.map((x) => students.find((st) => st.id === x)?.alias).filter(Boolean);
+                      const libCount = m.is_library && m.course_id ? students.filter((st) => st.enrollments.some((e) => e.course_id === m.course_id)).length : 0;
+                      const nobody = !names.length && !libCount;
+                      return (
+                        <details style={{ marginTop: 4 }}>
+                          <summary className={nobody ? "error" : "muted"} style={{ cursor: "pointer", fontSize: 13 }}>
+                            {nobody
+                              ? "⚠️ Δεν το βλέπει κανείς — πάτα για να διαλέξεις"
+                              : `Το βλέπουν: ${[m.is_library ? `βιβλιοθήκη (${libCount} μαθητ${libCount === 1 ? "ής" : "ές"})` : "", ...names].filter(Boolean).join(", ")}`}
+                          </summary>
+                          <form action={updateMaterialAccess} style={{ marginTop: 6 }}>
+                            <input type="hidden" name="id" value={m.id} />
+                            {m.course_id && (
+                              <label className="row" style={{ color: "var(--ink)" }}>
+                                <input type="checkbox" name="library" defaultChecked={m.is_library} /> Στη βιβλιοθήκη του μαθήματος
+                              </label>
+                            )}
+                            <div className="checks">
+                              {students.filter((st) => st.active).map((st) => (
+                                <label key={st.id}>
+                                  <input type="checkbox" name="students" value={st.id} defaultChecked={ids.includes(st.id)} /> {st.alias}
+                                </label>
+                              ))}
+                            </div>
+                            <button type="submit" style={{ marginTop: 6 }}>Αποθήκευση</button>
+                          </form>
+                        </details>
+                      );
+                    })()}
+                  </td>
                   <td><span className="tag">{KIND_LABELS[m.kind] ?? m.kind}</span></td>
                   <td className="muted">{m.course_id ? courseName.get(m.course_id) ?? "—" : "—"}{m.is_library ? " · βιβλιοθήκη" : ""}</td>
                   <td>

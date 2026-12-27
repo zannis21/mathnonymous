@@ -36,6 +36,8 @@ export default function UploadForm({ courses, students }: { courses: Course[]; s
     const pdf = f.get("pdf") as File | null;
     const tex = f.get("tex") as File | null;
     if (!pdf || pdf.size === 0) return setStatus({ msg: "Διάλεξε αρχείο PDF." });
+    if (f.get("library") !== "on" && f.getAll("students").length === 0)
+      return setStatus({ msg: "Τσέκαρε «Στη βιβλιοθήκη» ή τουλάχιστον έναν μαθητή, αλλιώς δεν θα το βλέπει κανείς." });
 
     setBusy(true);
     try {
