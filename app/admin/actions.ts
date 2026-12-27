@@ -37,7 +37,7 @@ export async function adminLogout() {
 
 // ---------- Keys & QR ----------
 // Short public address used in QR codes and links sent to students/parents.
-const PUBLIC_ORIGIN = process.env.PUBLIC_SITE_URL || "https://mathnonymous-gr.vercel.app";
+const PUBLIC_ORIGIN = process.env.PUBLIC_SITE_URL || "https://mathnonymous.com";
 
 async function siteOrigin(): Promise<string> {
   const h = await headers();
