@@ -4,8 +4,20 @@ import type { Metadata } from "next";
 import ThemeToggle from "@/components/ThemeToggle";
 
 export const metadata: Metadata = {
-  title: "Mathnonymous",
-  description: "Ο προσωπικός σου χώρος για Μαθηματικά και Φυσική",
+  metadataBase: new URL("https://mathnonymous.com"),
+  title: "Mathnonymous · Ιδιαίτερα μαθήματα Μαθηματικών και Φυσικής",
+  description:
+    "Ιδιαίτερα μαθήματα Μαθηματικών και Φυσικής για Γυμνάσιο, Λύκειο και διαγωνισμούς (Θαλής, Ευκλείδης, Αρχιμήδης). Σημειώσεις, λυμένες ασκήσεις, τεστ και escape rooms σε έναν προσωπικό χώρο για κάθε μαθητή.",
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    url: "https://mathnonymous.com",
+    siteName: "Mathnonymous",
+    locale: "el_GR",
+    title: "Mathnonymous · Μαθηματικά και Φυσική",
+    description: "Ιδιαίτερα μαθήματα Μαθηματικών και Φυσικής, με προσωπικό χώρο για κάθε μαθητή.",
+  },
+  ...(process.env.GOOGLE_SITE_VERIFICATION ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } } : {}),
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

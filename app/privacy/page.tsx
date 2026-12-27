@@ -1,6 +1,6 @@
 import PrivacyText from "@/components/PrivacyText";
 
-export const metadata = { title: "Πολιτική απορρήτου · Mathnonymous" };
+export const metadata = { title: "Πολιτική απορρήτου · Mathnonymous", alternates: { canonical: "/privacy" } };
 
 export default function Privacy() {
   return (
