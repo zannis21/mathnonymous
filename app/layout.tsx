@@ -1,6 +1,7 @@
 import "katex/dist/katex.min.css";
 import "./globals.css";
 import type { Metadata } from "next";
+import ThemeToggle from "@/components/ThemeToggle";
 
 export const metadata: Metadata = {
   title: "Mathnonymous",
@@ -9,9 +10,17 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="el">
+    <html lang="el" suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{var t=localStorage.getItem("mn-theme");if(!t)t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch(e){}`,
+          }}
+        />
+      </head>
       <body>
         <header className="top">
+          <ThemeToggle />
           <a href="/" className="brand">Math<span>nonymous</span></a>
         </header>
         <main>{children}</main>

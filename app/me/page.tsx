@@ -94,7 +94,7 @@ export default async function MyPage() {
           )}
         </span>
         <span className="row">
-          <a className="btn" href="/me/board" style={{ background: "#fff", color: "var(--accent)" }}>Πίνακας μαθήματος</a>
+          <a className="btn" href="/me/board" style={{ background: "var(--card)", color: "var(--accent)" }}>Πίνακας μαθήματος</a>
           <a className="btn" href="/me/book">Κλείσε μάθημα</a>
         </span>
       </section>

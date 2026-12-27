@@ -58,7 +58,7 @@ export default function QuizRunner({ quizId, questions }: { quizId: string; ques
         {questions.map((q, i) => {
           const r = result.review!.find((x) => x.id === q.id)!;
           return (
-            <div key={q.id} className="card" style={{ borderColor: r.ok ? "#cfe9da" : "#f3c9c5" }}>
+            <div key={q.id} className="card" style={{ borderColor: r.ok ? "var(--ok-line)" : "var(--bad-line)" }}>
               <p style={{ marginTop: 0 }}>
                 <b>{i + 1}.</b> {r.ok ? "✅" : "❌"} <span dangerouslySetInnerHTML={{ __html: q.promptHtml }} />
               </p>

@@ -41,7 +41,7 @@ export default async function Quizzes({ studentId, courseIds }: { studentId: str
                   <span className="muted"> · {q.quiz_questions.length} ερωτήσεις</span>
                 </span>
                 {pct !== null ? (
-                  <span className="tag" style={pct === 100 ? { background: "#e6f4ec", color: "var(--ok)" } : undefined}>
+                  <span className="tag" style={pct === 100 ? { background: "var(--ok-bg)", color: "var(--ok)" } : undefined}>
                     Καλύτερο: {b!.score}/{b!.total}
                   </span>
                 ) : (

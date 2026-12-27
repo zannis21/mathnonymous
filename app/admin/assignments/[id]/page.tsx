@@ -77,7 +77,7 @@ export default async function AssignmentPage({ params }: { params: Promise<{ id:
                 </p>
                 <p className="row">
                   {sub.files.map((_, i) => (
-                    <a key={i} className="btn" style={{ background: "#fff", color: "var(--accent)" }} href={`/me/submission/${sub.id}?i=${i}`} target="_blank">
+                    <a key={i} className="btn" style={{ background: "var(--card)", color: "var(--accent)" }} href={`/me/submission/${sub.id}?i=${i}`} target="_blank">
                       Αρχείο {i + 1}
                     </a>
                   ))}

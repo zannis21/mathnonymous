@@ -65,7 +65,7 @@ export default async function Assignments({ studentId }: { studentId: string }) 
           <section key={a.id} className="card">
             <div className="row" style={{ justifyContent: "space-between" }}>
               <b>{a.title}</b>
-              <span className="tag" style={st === "graded" ? { background: "#e6f4ec", color: "var(--ok)" } : undefined}>
+              <span className="tag" style={st === "graded" ? { background: "var(--ok-bg)", color: "var(--ok)" } : undefined}>
                 {STATUS_LABELS[st]}
               </span>
             </div>
@@ -77,7 +77,7 @@ export default async function Assignments({ studentId }: { studentId: string }) 
             </p>
             {a.instructions && <p style={{ whiteSpace: "pre-wrap" }}>{a.instructions}</p>}
             {a.pdf_path && (
-              <p><a className="btn" href={`/me/assignment/${a.id}/sheet`} target="_blank" style={{ background: "#fff", color: "var(--accent)" }}>Φυλλάδιο ασκήσεων (PDF)</a></p>
+              <p><a className="btn" href={`/me/assignment/${a.id}/sheet`} target="_blank" style={{ background: "var(--card)", color: "var(--accent)" }}>Φυλλάδιο ασκήσεων (PDF)</a></p>
             )}
 
             {sub && (
@@ -90,7 +90,7 @@ export default async function Assignments({ studentId }: { studentId: string }) 
             )}
 
             {st === "graded" && sub ? (
-              <div className="card" style={{ background: "#f6fbf8", borderColor: "#cfe9da" }}>
+              <div className="card" style={{ background: "var(--ok-bg2)", borderColor: "var(--ok-line)" }}>
                 <p style={{ margin: 0 }}>Βαθμός: <b>{sub.score ?? "—"} / {a.max_score}</b></p>
                 {sub.feedback && <p style={{ whiteSpace: "pre-wrap" }}>{sub.feedback}</p>}
                 {sub.corrected_path && <p><a href={`/me/submission/${sub.id}?corrected=1`} target="_blank">Η διόρθωση (PDF)</a></p>}

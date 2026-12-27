@@ -126,7 +126,7 @@ export default async function AdminPage() {
                 <li key={a.id}>
                   <a href={`/admin/assignments/${a.id}`}>{a.title}</a>
                   <span className="row">
-                    {toGrade > 0 && <span className="tag" style={{ background: "#fdeeee", color: "var(--danger)" }}>{toGrade} για διόρθωση</span>}
+                    {toGrade > 0 && <span className="tag" style={{ background: "var(--bad-bg)", color: "var(--danger)" }}>{toGrade} για διόρθωση</span>}
                     <span className="muted">{submitted}/{total} παρέδωσαν</span>
                   </span>
                 </li>
@@ -168,11 +168,11 @@ export default async function AdminPage() {
               return (
                 <div className="row" style={{ margin: "6px 0", gap: 10 }}>
                   {valid ? (
-                    <span className="tag" style={{ background: "#e6f4ec", color: "var(--ok)" }}>
+                    <span className="tag" style={{ background: "var(--ok-bg)", color: "var(--ok)" }}>
                       ✓ Συγκατάθεση: {valid.kind === "student" ? "ο ίδιος" : valid.signer_name} · {new Date(valid.accepted_at).toLocaleDateString("el-GR")}
                     </span>
                   ) : (
-                    <span className="tag" style={{ background: "#fdeeee", color: "var(--danger)" }}>Χωρίς συγκατάθεση: δεν μπορεί να μπει</span>
+                    <span className="tag" style={{ background: "var(--bad-bg)", color: "var(--danger)" }}>Χωρίς συγκατάθεση: δεν μπορεί να μπει</span>
                   )}
                   <form action={setNeedsParent}>
                     <input type="hidden" name="id" value={st.id} />

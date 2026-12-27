@@ -76,7 +76,7 @@ export default async function QuizEditPage({ params }: { params: Promise<{ id: s
                 <b>{i + 1}.</b> <span dangerouslySetInnerHTML={{ __html: renderMath(q.prompt) }} />
               </div>
               {pct !== null && (
-                <span className="tag" style={pct < 50 ? { background: "#fdeeee", color: "var(--danger)" } : undefined}>
+                <span className="tag" style={pct < 50 ? { background: "var(--bad-bg)", color: "var(--danger)" } : undefined}>
                   {pct}% σωστά ({st!.n})
                 </span>
               )}

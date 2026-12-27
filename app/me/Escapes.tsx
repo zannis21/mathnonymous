@@ -20,7 +20,7 @@ export default async function Escapes({ studentId, courseIds }: { studentId: str
                   <span className="muted"> · {r.stages.length} δωμάτια{r.time_limit ? ` · ${r.time_limit}′` : ""}</span>
                 </span>
                 {p?.best_ms != null ? (
-                  <span className="tag" style={{ background: "#e6f4ec", color: "var(--ok)" }}>Καλύτερος χρόνος {fmtDuration(p.best_ms)}</span>
+                  <span className="tag" style={{ background: "var(--ok-bg)", color: "var(--ok)" }}>Καλύτερος χρόνος {fmtDuration(p.best_ms)}</span>
                 ) : p && !p.finished_at && !timeIsUp(r, p) ? (
                   <span className="tag">Δωμάτιο {p.stage + 1}/{r.stages.length}</span>
                 ) : (

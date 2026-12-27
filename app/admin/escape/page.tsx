@@ -54,7 +54,7 @@ export default async function EscapeRoomsPage() {
                   <a href={`/admin/escape/${r.id}`}>{r.title}</a>
                   <span className="muted"> · {r.course_id ? name.get(r.course_id) ?? "—" : "—"} · {r.stages.length} δωμάτια{r.time_limit ? ` · ${r.time_limit}′` : ""}</span>
                 </span>
-                <span className="tag" style={r.published ? undefined : { background: "#f1f1ee", color: "var(--muted)" }}>
+                <span className="tag" style={r.published ? undefined : { background: "var(--soft)", color: "var(--muted)" }}>
                   {r.published ? "Δημοσιευμένο" : "Πρόχειρο"}
                 </span>
               </li>

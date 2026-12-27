@@ -63,7 +63,7 @@ export default async function QuizzesPage() {
                   </span>
                   <span className="row">
                     {n > 0 && <span className="muted">{n} προσπάθειες · μ.ό. {avg}%</span>}
-                    <span className="tag" style={q.published ? undefined : { background: "#f1f1ee", color: "var(--muted)" }}>
+                    <span className="tag" style={q.published ? undefined : { background: "var(--soft)", color: "var(--muted)" }}>
                       {q.published ? "Δημοσιευμένο" : "Πρόχειρο"}
                     </span>
                   </span>
