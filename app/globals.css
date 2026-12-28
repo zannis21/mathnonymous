@@ -87,3 +87,16 @@ a { color: var(--accent); }
 .theme-toggle { float: right; background: transparent; border: 1px solid var(--line); color: var(--ink); padding: 4px 10px; font-size: 16px; border-radius: 99px; }
 .qr { background: #fff; padding: 6px; border-radius: 8px; display: inline-block; }
 :root[data-theme="dark"] .katex { color: var(--ink); }
+/* landing page */
+.landing h2 { margin-top: 36px; }
+.hero { position: relative; border-radius: 16px; overflow: hidden; background: #0f2f6b; color: #f4f1e8; margin-top: 8px; }
+.hero img { display: block; width: 100%; height: auto; }
+.hero-text { padding: 18px 22px 22px; }
+.hero-text h1 { margin: 0 0 6px; font-size: 32px; color: #fff; }
+.hero-text p { margin: 6px 0; max-width: 620px; }
+.hero .btn.secondary { background: transparent; color: #fff; border-color: #f4f1e8; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.tiles .card { margin: 0; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 560px) { .grid2 { grid-template-columns: 1fr; } .hero-text h1 { font-size: 26px; } }
+.quote { border-left: 4px solid var(--accent); margin-top: 28px; }
